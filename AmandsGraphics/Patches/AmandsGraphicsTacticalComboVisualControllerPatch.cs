@@ -18,7 +18,7 @@ public sealed class AmandsGraphicsTacticalComboVisualControllerPatch : ModulePat
     {
         if (AmandsGraphicsPlugin.Flashlight.Value == EEnabledFeature.On && AmandsGraphicsClass.Player != null && Vector3.Distance(__instance.transform.position, AmandsGraphicsClass.Player.Position) < 5f && AmandsGraphicsClass.Player.HandsController != null && __instance.transform.IsChildOf(AmandsGraphicsClass.Player.HandsController.WeaponRoot))
         {
-            foreach (Light light in Traverse.Create(__instance).Field("light_0").GetValue<Light[]>())
+            foreach (Light light in Traverse.Create(__instance).Field("_lights").GetValue<Light[]>())
             {
                 if (!AmandsGraphicsClass.registeredLights.ContainsKey(light))
                 {
