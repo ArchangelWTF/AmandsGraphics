@@ -8,7 +8,7 @@
     <ReleaseOutputDir>../Build/BepInEx/plugins/AmandsGraphics/</ReleaseOutputDir>
     <ReleaseZipFile>../AmandsGraphics.zip</ReleaseZipFile>
     <ReleaseZipDir>BepInEx/plugins/AmandsSense/</ReleaseZipDir>
-    <Version>1.7.0</Version>  
+    <Version>2.0.0</Version>  
     <PluginGuid>com.Amanda.Graphics</PluginGuid>
     <PluginName>Amands's Graphics</PluginName>
   </PropertyGroup>
