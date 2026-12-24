@@ -1,7 +1,6 @@
 ﻿using System.Reflection;
 using AmandsGraphics.Enums;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace AmandsGraphics.Patches;
@@ -10,43 +9,31 @@ public sealed class AmandsGraphicsTacticalComboVisualControllerPatch : ModulePat
 {
     protected override MethodBase GetTargetMethod()
     {
+#pragma warning disable SPT0002 // The copy of this method only runs for the weapons of other players
         return typeof(TacticalComboVisualController).GetMethod(nameof(TacticalComboVisualController.UpdateBeams));
+#pragma warning restore SPT0002
     }
 
     [PatchPostfix]
-    private static void PatchPostFix(ref TacticalComboVisualController __instance)
+    public static void PatchPostfix(TacticalComboVisualController __instance)
     {
-        if (AmandsGraphicsPlugin.Flashlight.Value == EEnabledFeature.On && AmandsGraphicsClass.Player != null && Vector3.Distance(__instance.transform.position, AmandsGraphicsClass.Player.Position) < 5f && AmandsGraphicsClass.Player.HandsController != null && __instance.transform.IsChildOf(AmandsGraphicsClass.Player.HandsController.WeaponRoot))
+        var player = AmandsGraphicsClass.Player;
+
+        if (player == null || player.HandsController == null || __instance._lights == null
+            || Vector3.Distance(__instance.transform.position, player.Position) >= 5f
+            || !__instance.transform.IsChildOf(player.HandsController.WeaponRoot))
         {
-            foreach (Light light in Traverse.Create(__instance).Field("light_0").GetValue<Light[]>())
-            {
-                if (!AmandsGraphicsClass.registeredLights.ContainsKey(light))
-                {
-                    AmandsGraphicsClass.registeredLights.Add(light, light.range);
-                }
+            return;
+        }
 
-                if (AmandsGraphicsPlugin.AmandsGraphicsClass.GraphicsMode)
-                {
-                    light.range = AmandsGraphicsClass.registeredLights[light] * AmandsGraphicsPlugin.FlashlightRange.Value;
-                }
+        foreach (var light in __instance._lights)
+        {
+            AmandsFlashlights.Register(light);
+        }
 
-                VolumetricLight volumetricLight = light.GetComponent<VolumetricLight>();
-                if (volumetricLight != null)
-                {
-                    if (!AmandsGraphicsClass.registeredVolumetricLights.ContainsKey(volumetricLight))
-                    {
-                        AmandsGraphicsClass.registeredVolumetricLights.Add(volumetricLight, volumetricLight.ExtinctionCoef);
-                    }
-                    if (AmandsGraphicsPlugin.AmandsGraphicsClass.GraphicsMode)
-                    {
-                        volumetricLight.ExtinctionCoef = AmandsGraphicsPlugin.FlashlightExtinctionCoef.Value;
-                        if (volumetricLight.VolumetricMaterial != null)
-                        {
-                            volumetricLight.VolumetricMaterial.SetVector("_VolumetricLight", new Vector4(volumetricLight.ScatteringCoef, volumetricLight.ExtinctionCoef, AmandsGraphicsPlugin.FlashlightRange.Value, 1f - volumetricLight.SkyboxExtinctionCoef));
-                        }
-                    }
-                }
-            }
+        if (AmandsGraphicsPlugin.AmandsGraphicsClass.GraphicsMode && AmandsGraphicsPlugin.Flashlight.Value == EEnabledFeature.On)
+        {
+            AmandsFlashlights.Apply(true);
         }
     }
 }

@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using AmandsGraphics.Enums;
 using EFT.CameraControl;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace AmandsGraphics.Patches;
 
@@ -9,11 +9,11 @@ public sealed class AmandsGraphicsCameraManagerPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(CameraManager).GetMethod(nameof(CameraManager.Blur));
+        return typeof(CameraManagerRs).GetMethod(nameof(CameraManagerRs.Blur));
     }
 
     [PatchPrefix]
-    public static bool PatchPrefix(ref CameraManager __instance, bool isActive, float time)
+    public static bool PatchPrefix(CameraManagerRs __instance, bool isActive)
     {
         AmandsGraphicsClass.CameraClassBlur = isActive;
 

@@ -1,22 +1,33 @@
 ﻿using System.Reflection;
 using AmandsGraphics.Enums;
-using SPT.Reflection.Patching;
+using EFT;
+using EFT.Ballistics;
+using EFT.CameraControl;
+using SPTushonka.Reflection.Patching;
 
 namespace AmandsGraphics.Patches;
 
-public class AmandsGraphicsOnPlayerDamagedPatch : ModulePatch
+public sealed class AmandsGraphicsOnPlayerDamagedPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(EffectsController).GetMethod(nameof(EffectsController.OnPlayerDamaged));
+        return typeof(EmptyEffectController).GetMethod(
+            nameof(EmptyEffectController.OnPlayerDamaged),
+            [typeof(float), typeof(EBodyPart), typeof(EDamageType), typeof(float), typeof(MaterialType)]);
     }
 
+    /// <summary>
+    /// Replaces the blur the game has just started for a hit. The blur of a dead player stays.
+    /// </summary>
     [PatchPostfix]
-    public static void PatchPostFix(ref EffectsController __instance)
+    public static void PatchPostfix(EmptyEffectController __instance)
     {
-        if (AmandsGraphicsClass.fastBlur != null && AmandsGraphicsPlugin.HealthEffectHit.Value == EEnabledFeature.On)
+        var fastBlur = __instance._fastBlur;
+
+        if (AmandsGraphicsPlugin.HealthEffectHit.Value == EEnabledFeature.On && fastBlur != null && fastBlur.IsEnabled && !fastBlur._isDead)
         {
-            AmandsGraphicsClass.fastBlur.enabled = false;
+            AmandsGraphicsPlugin.AmandsGraphicsClass.AmandsGraphicsHitEffect(fastBlur._power);
+            fastBlur.IsEnabled = false;
         }
     }
 }

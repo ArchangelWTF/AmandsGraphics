@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using AmandsGraphics.Enums;
-using SPT.Reflection.Patching;
+using EFT.CameraControl;
+using SPTushonka.Reflection.Patching;
 
 namespace AmandsGraphics.Patches.Effects;
 
@@ -8,17 +9,15 @@ public sealed class AmandsPainTogglePatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(EffectsController.CC_RadialBlurAccumulator).GetMethod(nameof(EffectsController.CC_RadialBlurAccumulator.Toggle));
+        return typeof(EmptyRadialBlurAccumulator).GetMethod(nameof(EmptyRadialBlurAccumulator.Toggle));
     }
 
     [PatchPrefix]
-    public static bool PatchPreFix(ref object __instance, ref bool value)
+    public static void PatchPrefix(ref bool value)
     {
         if (AmandsGraphicsPlugin.HealthEffectPain.Value == EEnabledFeature.On)
         {
             value = false;
         }
-
-        return true;
     }
 }

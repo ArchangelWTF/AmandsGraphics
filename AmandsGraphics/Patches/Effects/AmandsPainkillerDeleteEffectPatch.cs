@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using AmandsGraphics.Enums;
-using SPT.Reflection.Patching;
+using EFT.CameraControl;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace AmandsGraphics.Patches.Effects;
@@ -9,11 +10,11 @@ public sealed class AmandsPainkillerDeleteEffectPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(EffectsController.DesaturateMaskAccumulator).GetMethod(nameof(EffectsController.DesaturateMaskAccumulator.DeleteEffect));
+        return typeof(EmptyDesaturateMaskAccumulator).GetMethod(nameof(EmptyDesaturateMaskAccumulator.DeleteEffect));
     }
 
     [PatchPostfix]
-    public static void PatchPostFix(ref EffectsController.DesaturateMaskAccumulator __instance)
+    public static void PatchPostfix(EmptyDesaturateMaskAccumulator __instance)
     {
         if (AmandsGraphicsPlugin.HealthEffectPainkiller.Value == EEnabledFeature.On)
         {

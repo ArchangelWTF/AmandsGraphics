@@ -14,7 +14,6 @@ public enum EDebugMode
     useLut,
     CC_Vintage,
     CC_Sharpen,
-    GlobalFog,
     ColorCorrectionCurves,
     LightsUseLinearIntensity,
     SunColor,

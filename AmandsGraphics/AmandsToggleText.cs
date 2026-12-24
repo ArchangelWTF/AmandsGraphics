@@ -22,6 +22,10 @@ public sealed class AmandsToggleText : MonoBehaviour
     private bool _updateOpacity = false;
     private bool _updateStartOpacity = false;
 
+    public AmandsToggleText(IntPtr pointer) : base(pointer)
+    {
+    }
+
     public void Start()
     {
         TMPText = gameObject.AddComponent<TextMeshProUGUI>();

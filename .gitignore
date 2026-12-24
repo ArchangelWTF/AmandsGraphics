@@ -364,3 +364,6 @@ FodyWeavers.xsd
 
 # Ignore Lots of Loot finished build folder
 build/
+
+# Zip with the build output
+/AmandsGraphics.zip
