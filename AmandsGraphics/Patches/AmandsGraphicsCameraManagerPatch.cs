@@ -17,6 +17,10 @@ public sealed class AmandsGraphicsCameraManagerPatch : ModulePatch
     {
         AmandsGraphicsClass.CameraClassBlur = isActive;
 
+        var graphics = AmandsGraphicsPlugin.AmandsGraphicsClass;
+        if (graphics == null || !graphics.CanReplaceMenuBlur)
+            return true;
+
         if (!isActive && __instance.IsActive)
         {
             return true;

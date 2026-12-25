@@ -1,5 +1,4 @@
 ﻿using System.Reflection;
-using HarmonyLib;
 using SPT.Reflection.Patching;
 using UnityEngine.Rendering.PostProcessing;
 
@@ -21,8 +20,9 @@ public sealed class AmandsGraphicsFastBlurPatch : ModulePatch
             PostProcessLayer FPSCameraPostProcessLayer = __instance.gameObject.GetComponent<PostProcessLayer>();
             if (FPSCameraPostProcessLayer != null)
             {
-                AmandsGraphicsClass.FPSCameraChromaticAberration = Traverse.Create(FPSCameraPostProcessLayer).Field("m_Bundles").GetValue<Dictionary<Type, PostProcessBundle>>()[typeof(UnityEngine.Rendering.PostProcessing.ChromaticAberration)].settings as UnityEngine.Rendering.PostProcessing.ChromaticAberration;
-                AmandsGraphicsClass.FPSCameraChromaticAberration.enabled.value = false;
+                AmandsGraphicsClass.FPSCameraChromaticAberration = AmandsGraphicsClass.GetCameraEffect<UnityEngine.Rendering.PostProcessing.ChromaticAberration>(FPSCameraPostProcessLayer);
+                if (AmandsGraphicsClass.FPSCameraChromaticAberration != null)
+                    AmandsGraphicsClass.FPSCameraChromaticAberration.enabled.value = false;
             }
         }
     }

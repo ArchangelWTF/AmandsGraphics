@@ -15,14 +15,7 @@ public sealed class AmandsGraphicsPrismEffectsPatch : ModulePatch
     {
         if (__instance.gameObject.name == "FPS Camera")
         {
-            AmandsGraphicsPlugin.AmandsGraphicsClass.GraphicsMode = false;
-            OnEnableAsync(__instance);
+            AmandsGraphicsPlugin.AmandsGraphicsClass?.QueueCameraActivation(__instance);
         }
-    }
-
-    private static async void OnEnableAsync(PrismEffects instance)
-    {
-        await Task.Delay(100);
-        AmandsGraphicsPlugin.AmandsGraphicsClass.ActivateAmandsGraphics(instance.gameObject, instance);
     }
 }

@@ -16,10 +16,16 @@ public sealed class AmandsGraphicsTacticalComboVisualControllerPatch : ModulePat
     [PatchPostfix]
     private static void PatchPostFix(ref TacticalComboVisualController __instance)
     {
+        var graphics = AmandsGraphicsPlugin.AmandsGraphicsClass;
+        if (graphics == null || !graphics.IsCameraReady) return;
+
         if (AmandsGraphicsPlugin.Flashlight.Value == EEnabledFeature.On && AmandsGraphicsClass.Player != null && Vector3.Distance(__instance.transform.position, AmandsGraphicsClass.Player.Position) < 5f && AmandsGraphicsClass.Player.HandsController != null && __instance.transform.IsChildOf(AmandsGraphicsClass.Player.HandsController.WeaponRoot))
         {
-            foreach (Light light in Traverse.Create(__instance).Field("_lights").GetValue<Light[]>())
+            var lights = Traverse.Create(__instance).Field("_lights").GetValue<Light[]>();
+            if (lights == null) return;
+            foreach (Light light in lights)
             {
+                if (light == null) continue;
                 if (!AmandsGraphicsClass.registeredLights.ContainsKey(light))
                 {
                     AmandsGraphicsClass.registeredLights.Add(light, light.range);

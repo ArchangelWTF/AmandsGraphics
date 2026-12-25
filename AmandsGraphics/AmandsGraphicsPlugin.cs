@@ -146,6 +146,15 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
     public static ConfigEntry<ETonemap> WoodsTonemap { get; set; }
     public static ConfigEntry<ETonemap> ReserveTonemap { get; set; }
     public static ConfigEntry<ETonemap> ShorelineTonemap { get; set; }
+    public static ConfigEntry<ETonemap> LabyrinthTonemap { get; set; }
+    public static ConfigEntry<Vector3> LabyrinthACES { get; set; }
+    public static ConfigEntry<Vector3> LabyrinthACESS { get; set; }
+    public static ConfigEntry<Vector3> LabyrinthFilmic { get; set; }
+    public static ConfigEntry<Vector3> LabyrinthFilmicS { get; set; }
+    public static ConfigEntry<float> LabyrinthFogLevel { get; set; }
+    public static ConfigEntry<float> LabyrinthHBAOIntensity { get; set; }
+    public static ConfigEntry<float> LabyrinthHBAOSaturation { get; set; }
+    public static ConfigEntry<float> LabyrinthHBAOAlbedoMultiplier { get; set; }
     public static ConfigEntry<ETonemap> HideoutTonemap { get; set; }
 
     public static ConfigEntry<Vector3> GroundZeroACES { get; set; }
@@ -330,8 +339,8 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         UseBSGGlobalFog = Config.Bind(AmandsFeatures, "Use BSG GlobalFog", false, new ConfigDescription("Enabling this will revert the mod changes", null, new ConfigurationManagerAttributes { Order = 260, IsAdvanced = true }));
         UseBSGColorCorrectionCurves = Config.Bind(AmandsFeatures, "Use BSG ColorCorrection", false, new ConfigDescription("Enabling this will revert the mod changes", null, new ConfigurationManagerAttributes { Order = 250, IsAdvanced = true }));
         LightsUseLinearIntensity = Config.Bind(AmandsFeatures, "LightsUseLinearIntensity", false, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 240 }));
-        SunColor = Config.Bind(AmandsFeatures, "SunColor", true, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 230 }));
-        SkyColor = Config.Bind(AmandsFeatures, "SkyColor", true, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 220 }));
+        SunColor = Config.Bind(AmandsFeatures, "SunColor", true, new ConfigDescription("Use the mod's sunlight color gradient. Off restores the game's gradient; tonemapping and other lighting settings remain independent.", null, new ConfigurationManagerAttributes { Order = 230 }));
+        SkyColor = Config.Bind(AmandsFeatures, "SkyColor", true, new ConfigDescription("Use the hideout ambient color and outdoor MysticalGlow color. Outdoor changes require MysticalGlow to be On. Off restores the game's ambient colors; it does not disable tonemapping or fog changes.", null, new ConfigurationManagerAttributes { Order = 220 }));
 
         GroundZeroFogLevel = Config.Bind("GroundZero", "Fog Level", -250.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 210 }));
         GroundZeroTonemap = Config.Bind("GroundZero", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 209 }));
@@ -421,6 +430,16 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         ShorelineFilmic = Config.Bind("Shoreline", "Filmic", new Vector3(10f, 2f, 1.75f), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 120, IsAdvanced = true }));
         ShorelineFilmicS = Config.Bind("Shoreline", "FilmicS", new Vector3(0, 0.4f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 110, IsAdvanced = true }));
         ShorelineMysticalGlowIntensity = Config.Bind("Shoreline", "MysticalGlow Intensity", 0.5f, new ConfigDescription("", new AcceptableValueRange<float>(0.0f, 2.0f), new ConfigurationManagerAttributes { Order = 100, IsAdvanced = true }));
+
+        LabyrinthTonemap = Config.Bind("Labyrinth", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160 }));
+        LabyrinthACES = Config.Bind("Labyrinth", "ACES", new Vector3(35, 2f, 35), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150, IsAdvanced = true }));
+        LabyrinthACESS = Config.Bind("Labyrinth", "ACESS", new Vector3(0, 1f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
+        LabyrinthFilmic = Config.Bind("Labyrinth", "Filmic", new Vector3(8f, 2f, 1.75f), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 130, IsAdvanced = true }));
+        LabyrinthFilmicS = Config.Bind("Labyrinth", "FilmicS", new Vector3(0, 0.4f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 120, IsAdvanced = true }));
+        LabyrinthFogLevel = Config.Bind("Labyrinth", "Fog Level", 0f, new ConfigDescription("Offset from Labyrinth's original fog height. Zero preserves the original fog.", null, new ConfigurationManagerAttributes { Order = 110 }));
+        LabyrinthHBAOIntensity = Config.Bind("Labyrinth", "HBAO Intensity", 0.5f, new ConfigDescription("Used when the HBAO feature is On.", null, new ConfigurationManagerAttributes { Order = 100, IsAdvanced = true }));
+        LabyrinthHBAOSaturation = Config.Bind("Labyrinth", "HBAO Saturation", 1.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 90, IsAdvanced = true }));
+        LabyrinthHBAOAlbedoMultiplier = Config.Bind("Labyrinth", "HBAO Albedo Multiplier", 2f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 80, IsAdvanced = true }));
 
         HideoutTonemap = Config.Bind("Hideout", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160 }));
         HideoutACES = Config.Bind("Hideout", "ACES", new Vector3(8, -0.1f, 8), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150, IsAdvanced = true }));

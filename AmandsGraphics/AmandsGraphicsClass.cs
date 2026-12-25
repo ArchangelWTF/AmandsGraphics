@@ -1,9 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
 using UnityStandardAssets.ImageEffects;
-using UnityEngine.SceneManagement;
 using EFT.Weather;
-using HarmonyLib;
 using UnityEngine.Rendering;
 using EFT;
 using EFT.InventoryLogic;
@@ -14,7 +12,7 @@ using NightVision = BSG.CameraEffects.NightVision;
 
 namespace AmandsGraphics;
 
-public class AmandsGraphicsClass : MonoBehaviour
+public partial class AmandsGraphicsClass : MonoBehaviour
 {
     public static Player Player;
     public static EAimingMode aimingMode;
@@ -26,7 +24,13 @@ public class AmandsGraphicsClass : MonoBehaviour
     private static PostProcessVolume FPSCameraPostProcessVolume;
     private static PostProcessLayer FPSCameraPostProcessLayer;
     private static UnityEngine.Rendering.PostProcessing.MotionBlur FPSCameraMotionBlur;
-    private static UnityEngine.Rendering.PostProcessing.DepthOfField FPSCameraDepthOfField;
+    private static bool defaultMotionBlurEnabled;
+    private static bool defaultMotionBlurEnabledOverride;
+    private static int defaultMotionBlurSamples;
+    private static bool defaultMotionBlurSamplesOverride;
+    private static float defaultMotionBlurShutterAngle;
+    private static bool defaultMotionBlurShutterOverride;
+    private static DepthOfFieldState FPSCameraDepthOfField;
     private static UnityStandardAssets.ImageEffects.DepthOfField FPSCameraWeaponDepthOfField;
     public static SightComponent sightComponent;
     public static Transform backLens;
@@ -55,7 +59,7 @@ public class AmandsGraphicsClass : MonoBehaviour
     private static GameObject OpticCamera;
     public static Camera OpticCameraCamera;
     private static PostProcessLayer OpticCameraPostProcessLayer;
-    private static UnityEngine.Rendering.PostProcessing.DepthOfField OpticCameraDepthOfField;
+    private static DepthOfFieldState OpticCameraDepthOfField;
     public static ThermalVision OpticCameraThermalVision;
     private static bool OpticDOFEnabled;
     private static float OpticDOFAnimation;
@@ -85,7 +89,6 @@ public class AmandsGraphicsClass : MonoBehaviour
     private static Dictionary<BloomAndFlares, float> FPSCameraBloomAndFlares = new Dictionary<BloomAndFlares, float>();
     private static PrismEffects FPSCameraPrismEffects;
     private static CC_Vintage FPSCameraCC_Vintage;
-    private static Behaviour FPSCameraGlobalFog;
     private static ColorCorrectionCurves FPSCameraColorCorrectionCurves;
     public static NightVision FPSCameraNightVision;
     public static float defaultNightVisionNoiseIntensity;
@@ -97,6 +100,7 @@ public class AmandsGraphicsClass : MonoBehaviour
     private static Vector3 defaulttoneValues;
     private static Vector3 defaultsecondaryToneValues;
     private static bool defaultuseLut;
+    private static Prism.Utils.TonemapType defaultTonemapType;
     private static float defaultrampOffsetR;
     private static float defaultrampOffsetG;
     private static float defaultrampOffsetB;
@@ -110,7 +114,6 @@ public class AmandsGraphicsClass : MonoBehaviour
     private static float defaultFPSCameraWeaponDepthOfFieldMaxBlurSize;
     private static UnityStandardAssets.ImageEffects.DepthOfField.BlurSampleCount defaultFPSCameraWeaponDepthOfFieldBlurSampleCount;
     private static bool defaultFPSCameraCC_Vintage;
-    private static bool defaultFPSCameraGlobalFog;
     private static bool defaultFPSCameraColorCorrectionCurves;
     private static Color defaultSkyColor;
     private static Color defaultEquatorColor;
@@ -129,13 +132,14 @@ public class AmandsGraphicsClass : MonoBehaviour
     private static AnimationCurve defaultAmbientBrightness;
     private static float defaultLightIntensity;
     private static float defaultSunMeshBrightness;
+    private static float defaultMoonMeshBrightness;
+    private static float defaultMoonMeshContrast;
     private static float defaultScatteringBrightnessMultiplier;
 
-    private static Dictionary<string, string> sceneLevelSettings = new Dictionary<string, string>();
 
     public static bool NVG = false;
 
-    public bool GraphicsMode = false;
+    public bool GraphicsMode = true;
 
     public void Awake()
     {
@@ -146,19 +150,6 @@ public class AmandsGraphicsClass : MonoBehaviour
 
     public void Start()
     {
-        sceneLevelSettings.Add("Sandbox_Scripts", "---Sandbox_ levelsettings ---");
-        sceneLevelSettings.Add("City_Scripts", "---City_ levelsettings ---");
-        sceneLevelSettings.Add("Laboratory_Scripts", "---Laboratory_levelsettings---");
-        sceneLevelSettings.Add("custom_Scripts", "---Custom_levelsettings---");
-        sceneLevelSettings.Add("Factory_Rework_Day_Scripts", "---FactoryDay_levelsettings---");
-        sceneLevelSettings.Add("Factory_Rework_Night_Scripts", "---FactoryDay_levelsettings---");
-        sceneLevelSettings.Add("Lighthouse_Scripts", "---Lighthouse_levelsettings---");
-        sceneLevelSettings.Add("Shopping_Mall_Scripts", "---Interchange_levelsettings---");
-        sceneLevelSettings.Add("woods_Scripts", "---Woods_levelsettings---");
-        sceneLevelSettings.Add("Reserve_Base_Scripts", "---Reserve_levelsettings---");
-        sceneLevelSettings.Add("shoreline_scripts", "---ShoreLine_levelsettings---");
-        sceneLevelSettings.Add("default", "!settings");
-
         AmandsGraphicsPlugin.MotionBlur.SettingChanged += SettingsUpdated;
         AmandsGraphicsPlugin.MotionBlurSampleCount.SettingChanged += SettingsUpdated;
         AmandsGraphicsPlugin.MotionBlurShutterAngle.SettingChanged += SettingsUpdated;
@@ -247,6 +238,15 @@ public class AmandsGraphicsClass : MonoBehaviour
         AmandsGraphicsPlugin.WoodsTonemap.SettingChanged += SettingsUpdated;
         AmandsGraphicsPlugin.ReserveTonemap.SettingChanged += SettingsUpdated;
         AmandsGraphicsPlugin.ShorelineTonemap.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthTonemap.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthACES.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthACESS.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthFilmic.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthFilmicS.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthFogLevel.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthHBAOIntensity.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthHBAOSaturation.SettingChanged += SettingsUpdated;
+        AmandsGraphicsPlugin.LabyrinthHBAOAlbedoMultiplier.SettingChanged += SettingsUpdated;
         AmandsGraphicsPlugin.HideoutTonemap.SettingChanged += SettingsUpdated;
 
         AmandsGraphicsPlugin.GroundZeroACES.SettingChanged += SettingsUpdated;
@@ -308,7 +308,6 @@ public class AmandsGraphicsClass : MonoBehaviour
         AmandsGraphicsPlugin.LightColorIndex4.SettingChanged += SettingsUpdated;
         AmandsGraphicsPlugin.LightColorIndex5.SettingChanged += SettingsUpdated;
 
-        Camera.onPostRender += AmandsOnPostRender;
 
         ApertureAnimationCurve = new AnimationCurve(
             new Keyframe(1f, AmandsGraphicsPlugin.OpticDOFAperture1x.Value),
@@ -318,9 +317,12 @@ public class AmandsGraphicsClass : MonoBehaviour
 
         NightAmbientContrast = new AnimationCurve(new Keyframe(-0.2522f, AmandsGraphicsPlugin.NightAmbientContrast.Value), new Keyframe(-0.1261f, 1.15f));
         NVGAmbientContrast = new AnimationCurve(new Keyframe(0f, AmandsGraphicsPlugin.NVGAmbientContrast.Value));
+        started = true;
     }
     public void Update()
     {
+        if (!IsCameraReady) return;
+        RefreshOpticState();
         if (Input.GetKeyDown(AmandsGraphicsPlugin.GraphicsToggle.Value.MainKey) && (!Input.GetKey(KeyCode.LeftShift)) && FPSCamera != null)
         {
             if (GraphicsMode)
@@ -426,37 +428,25 @@ public class AmandsGraphicsClass : MonoBehaviour
         }
         if ((SurroundDepthOfField || UIDepthOfField) && FPSCameraDepthOfField != null)
         {
-            SurroundDepthOfFieldEnabled = SurroundDepthOfField && (Player != null && Player.ProceduralWeaponAnimation != null && Player.ProceduralWeaponAnimation.IsAiming && OpticCamera != null && OpticCamera.activeSelf && Player.ProceduralWeaponAnimation.CurrentAimingMod != null &&
-                Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom() > (AmandsGraphicsPlugin.SurroundDOFOpticZoom.Value - 0.1f) && sightComponent != null &&
-                sightComponent == Player.ProceduralWeaponAnimation.CurrentAimingMod && Player.ProceduralWeaponAnimation.CurrentAimingMod.SelectedScopeIndex == 0 && (AmandsGraphicsPlugin.SurroundDepthOfField.Value == EDepthOfField.HoldingBreathOnly ? HoldingBreath : true));
-            if (Player.IsLooking)
-            {
-                SurroundDepthOfFieldEnabled = false;
-            }
-            UIDepthOfFieldAnimation += (((UIDepthOfField && CameraClassBlur) ? 1f : 0f) - UIDepthOfFieldAnimation) * Time.deltaTime * AmandsGraphicsPlugin.UIDOFSpeed.Value;
-            SurroundDepthOfFieldAnimation += ((SurroundDepthOfFieldEnabled ? 1f : 0f) - SurroundDepthOfFieldAnimation) * Time.deltaTime * AmandsGraphicsPlugin.SurroundDOFSpeed.Value;
+            SurroundDepthOfFieldEnabled = SurroundDepthOfField && IsOpticAiming(AmandsGraphicsPlugin.SurroundDOFOpticZoom.Value, AmandsGraphicsPlugin.SurroundDepthOfField.Value);
+            UIDepthOfFieldAnimation = DepthOfFieldState.Smooth(UIDepthOfFieldAnimation, ((UIDepthOfField && CameraClassBlur) ? 1f : 0f), AmandsGraphicsPlugin.UIDOFSpeed.Value, Time.deltaTime);
+            SurroundDepthOfFieldAnimation = DepthOfFieldState.Smooth(SurroundDepthOfFieldAnimation, (SurroundDepthOfFieldEnabled ? 1f : 0f), AmandsGraphicsPlugin.SurroundDOFSpeed.Value, Time.deltaTime);
 
-            FPSCameraDepthOfField.aperture.value = Mathf.Lerp(Mathf.Lerp(AmandsGraphicsPlugin.SurroundDOFAperture.Value, AmandsGraphicsPlugin.UIDOFAperture.Value, UIDepthOfFieldAnimation), AmandsGraphicsPlugin.SurroundDOFAperture.Value, SurroundDepthOfFieldAnimation);
-            FPSCameraDepthOfField.focusDistance.value = Mathf.Lerp(Mathf.Lerp(SurroundDepthOfFieldFocusDistance, AmandsGraphicsPlugin.UIDOFDistance.Value, UIDepthOfFieldAnimation), SurroundDepthOfFieldFocusDistance, SurroundDepthOfFieldAnimation);
-            FPSCameraDepthOfField.focalLength.value = Mathf.Lerp(Mathf.Lerp(AmandsGraphicsPlugin.SurroundDOFFocalLengthOff.Value, AmandsGraphicsPlugin.UIDOFFocalLength.Value, UIDepthOfFieldAnimation), AmandsGraphicsPlugin.SurroundDOFFocalLength.Value, SurroundDepthOfFieldAnimation);
-            FPSCameraDepthOfField.enabled.value = SurroundDepthOfFieldAnimation > 0.01f || UIDepthOfFieldAnimation > 0.01f;
+            FPSCameraDepthOfField.Aperture = Mathf.Lerp(Mathf.Lerp(AmandsGraphicsPlugin.SurroundDOFAperture.Value, AmandsGraphicsPlugin.UIDOFAperture.Value, UIDepthOfFieldAnimation), AmandsGraphicsPlugin.SurroundDOFAperture.Value, SurroundDepthOfFieldAnimation);
+            FPSCameraDepthOfField.FocusDistance = Mathf.Lerp(Mathf.Lerp(SurroundDepthOfFieldFocusDistance, AmandsGraphicsPlugin.UIDOFDistance.Value, UIDepthOfFieldAnimation), SurroundDepthOfFieldFocusDistance, SurroundDepthOfFieldAnimation);
+            FPSCameraDepthOfField.FocalLength = Mathf.Lerp(Mathf.Lerp(AmandsGraphicsPlugin.SurroundDOFFocalLengthOff.Value, AmandsGraphicsPlugin.UIDOFFocalLength.Value, UIDepthOfFieldAnimation), AmandsGraphicsPlugin.SurroundDOFFocalLength.Value, SurroundDepthOfFieldAnimation);
+            FPSCameraDepthOfField.Enabled = SurroundDepthOfFieldAnimation > 0.01f || UIDepthOfFieldAnimation > 0.01f;
         }
-        if (AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off && OpticCameraDepthOfField != null)
+        if (GraphicsMode && AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off && OpticCameraDepthOfField != null)
         {
-            switch (AmandsGraphicsPlugin.OpticDepthOfField.Value)
-            {
-                case EDepthOfField.On:
-                    OpticDOFEnabled = (Player != null && Player.ProceduralWeaponAnimation != null && Player.ProceduralWeaponAnimation.CurrentAimingMod != null &&
-                        Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom() > (AmandsGraphicsPlugin.OpticDOFOpticZoom.Value - 0.1f) && (OpticCameraThermalVision != null ? !OpticCameraThermalVision.enabled : true) && OpticCamera != null);
-                    break;
-                case EDepthOfField.HoldingBreathOnly:
-                    OpticDOFEnabled = (Player != null && Player.ProceduralWeaponAnimation != null && Player.ProceduralWeaponAnimation.CurrentAimingMod != null &&
-                        Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom() > (AmandsGraphicsPlugin.OpticDOFOpticZoom.Value - 0.1f) && (OpticCameraThermalVision != null ? !OpticCameraThermalVision.enabled : true) && OpticCamera != null && HoldingBreath);
-                    break;
-            }
+            OpticDOFEnabled = IsOpticAiming(AmandsGraphicsPlugin.OpticDOFOpticZoom.Value, AmandsGraphicsPlugin.OpticDepthOfField.Value)
+                && (OpticCameraThermalVision == null || !OpticCameraThermalVision.On);
 
             if (OpticDOFEnabled)
             {
+                // When the raycast hits nothing, focus on the far plane instead of the last object it hit
+                OpticDOFFocusDistance = AmandsGraphicsPlugin.OpticDOFRaycastDistance.Value;
+                if (AmandsGraphicsPlugin.OpticDOFRaycastQuality.Value == ERaycastQuality.Low) TargetCollider = null;
                 switch (AmandsGraphicsPlugin.OpticDOFRaycastQuality.Value)
                 {
                     case ERaycastQuality.Low:
@@ -475,14 +465,7 @@ public class AmandsGraphicsClass : MonoBehaviour
                                 TargetLocal = TargetCollider.InverseTransformPoint(hit.point);
                             }
                         }
-                        if (TargetCollider != null)
-                        {
-                            OpticDOFFocusDistance = Vector3.Distance(TargetCollider.TransformPoint(TargetLocal), OpticCamera.transform.position);
-                            if ((Mathf.Abs(Mathf.Tan(Vector3.Angle(TargetCollider.TransformPoint(TargetLocal) - OpticCamera.transform.position, OpticCamera.transform.forward) * Mathf.Deg2Rad) * Vector3.Distance(TargetCollider.TransformPoint(TargetLocal), OpticCamera.transform.position)) > AmandsGraphicsPlugin.OpticDOFTargetDistance.Value / 100f) || Vector3.Distance(TargetCollider.TransformPoint(TargetLocal), OpticCamera.transform.position) < 1f)
-                            {
-                                TargetCollider = null;
-                            }
-                        }
+                        UpdateTrackedFocus();
                         break;
                     case ERaycastQuality.Foliage:
                         if (Physics.Raycast(OpticCamera.transform.position, OpticCamera.transform.forward, out hit, AmandsGraphicsPlugin.OpticDOFRaycastDistance.Value, FoliageLayerMask, QueryTriggerInteraction.Collide))
@@ -509,33 +492,26 @@ public class AmandsGraphicsClass : MonoBehaviour
                                 }
                             }
                         }
-                        if (TargetCollider != null)
-                        {
-                            OpticDOFFocusDistance = Vector3.Distance(TargetCollider.TransformPoint(TargetLocal), OpticCamera.transform.position);
-                            if ((Mathf.Abs(Mathf.Tan(Vector3.Angle(TargetCollider.TransformPoint(TargetLocal) - OpticCamera.transform.position, OpticCamera.transform.forward) * Mathf.Deg2Rad) * Vector3.Distance(TargetCollider.TransformPoint(TargetLocal), OpticCamera.transform.position)) > AmandsGraphicsPlugin.OpticDOFTargetDistance.Value / 100f) || Vector3.Distance(TargetCollider.TransformPoint(TargetLocal), OpticCamera.transform.position) < 1f)
-                            {
-                                TargetCollider = null;
-                            }
-                        }
+                        UpdateTrackedFocus();
                         break;
                 }
-                OpticCameraDepthOfField.aperture.value = ApertureAnimationCurve.Evaluate(Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom());
+                OpticCameraDepthOfField.Aperture = ApertureAnimationCurve.Evaluate(Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom());
             }
 
-            OpticDOFAnimation += ((OpticDOFEnabled ? 1f : 0f) - OpticDOFAnimation) * Time.deltaTime * AmandsGraphicsPlugin.OpticDOFSpeed.Value;
-            OpticDOFFocusDistanceAnimation += (OpticDOFFocusDistance - OpticDOFFocusDistanceAnimation) * Time.deltaTime * AmandsGraphicsPlugin.OpticDOFDistanceSpeed.Value;
+            OpticDOFAnimation = DepthOfFieldState.Smooth(OpticDOFAnimation, (OpticDOFEnabled ? 1f : 0f), AmandsGraphicsPlugin.OpticDOFSpeed.Value, Time.deltaTime);
+            OpticDOFFocusDistanceAnimation = DepthOfFieldState.Smooth(OpticDOFFocusDistanceAnimation, OpticDOFFocusDistance, AmandsGraphicsPlugin.OpticDOFDistanceSpeed.Value, Time.deltaTime);
 
-            OpticCameraDepthOfField.focusDistance.value = OpticDOFFocusDistanceAnimation; //Mathf.Max(OpticCameraDepthOfField.focusDistance.value + ((OpticDepthOfFieldFocusDistance - OpticCameraDepthOfField.focusDistance.value) * Time.deltaTime * AmandsGraphicsPlugin.OpticDepthOfFieldSpeed.Value), 0.01f);
+            OpticCameraDepthOfField.FocusDistance = OpticDOFFocusDistanceAnimation;
             switch (AmandsGraphicsPlugin.OpticDOFFocalLengthMode.Value)
             {
                 case EOpticDOFFocalLengthMode.Math:
-                    OpticCameraDepthOfField.focalLength.value = Mathf.Lerp(0f, Mathf.Sqrt(OpticDOFFocusDistance + 10f) * AmandsGraphicsPlugin.OpticDOFFocalLength.Value, OpticDOFAnimation);
+                    OpticCameraDepthOfField.FocalLength = Mathf.Lerp(0f, Mathf.Sqrt(OpticDOFFocusDistance + 10f) * AmandsGraphicsPlugin.OpticDOFFocalLength.Value, OpticDOFAnimation);
                     break;
                 case EOpticDOFFocalLengthMode.FixedValue:
-                    OpticCameraDepthOfField.focalLength.value = AmandsGraphicsPlugin.OpticDOFFocalLength.Value;
+                    OpticCameraDepthOfField.FocalLength = AmandsGraphicsPlugin.OpticDOFFocalLength.Value;
                     break;
             }
-            OpticCameraDepthOfField.enabled.value = OpticDOFAnimation > 0.01f;
+            OpticCameraDepthOfField.Enabled = OpticDOFAnimation > 0.01f;
         }
         if (AmandsGraphicsPlugin.WeaponDepthOfField.Value != EWeaponDepthOfField.Off && FPSCameraWeaponDepthOfField != null && GraphicsMode)
         {
@@ -572,210 +548,192 @@ public class AmandsGraphicsClass : MonoBehaviour
             switch (weaponDepthOfFieldState)
             {
                 case EWeaponDepthOfFieldState.Off:
-                    WeaponDepthOfFieldFocalLength += (0.0001f - WeaponDepthOfFieldFocalLength) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value * 2f;
-                    WeaponDepthOfFieldMaxBlurSize += (0.001f - WeaponDepthOfFieldMaxBlurSize) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value * 2f;
+                    WeaponDepthOfFieldFocalLength = DepthOfFieldState.Smooth(WeaponDepthOfFieldFocalLength, 0.0001f, AmandsGraphicsPlugin.WeaponDOFSpeed.Value * 2f, Time.deltaTime);
+                    WeaponDepthOfFieldMaxBlurSize = DepthOfFieldState.Smooth(WeaponDepthOfFieldMaxBlurSize, 0.001f, AmandsGraphicsPlugin.WeaponDOFSpeed.Value * 2f, Time.deltaTime);
                     break;
                 case EWeaponDepthOfFieldState.Weapon:
-                    WeaponDepthOfFieldFocalLength += ((AmandsGraphicsPlugin.WeaponDOFWeaponFocalLength.Value / 100f) - WeaponDepthOfFieldFocalLength) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
-                    WeaponDepthOfFieldMaxBlurSize += ((AmandsGraphicsPlugin.WeaponDOFWeaponMaxBlurSize.Value / 10f) - WeaponDepthOfFieldMaxBlurSize) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
+                    WeaponDepthOfFieldFocalLength = DepthOfFieldState.Smooth(WeaponDepthOfFieldFocalLength, (AmandsGraphicsPlugin.WeaponDOFWeaponFocalLength.Value / 100f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
+                    WeaponDepthOfFieldMaxBlurSize = DepthOfFieldState.Smooth(WeaponDepthOfFieldMaxBlurSize, (AmandsGraphicsPlugin.WeaponDOFWeaponMaxBlurSize.Value / 10f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
                     break;
                 case EWeaponDepthOfFieldState.IronSight:
-                    WeaponDepthOfFieldFocalLength += ((AmandsGraphicsPlugin.WeaponDOFIronSightFocalLength.Value / 100f) - WeaponDepthOfFieldFocalLength) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
-                    WeaponDepthOfFieldMaxBlurSize += ((AmandsGraphicsPlugin.WeaponDOFIronSightMaxBlurSize.Value / 10f) - WeaponDepthOfFieldMaxBlurSize) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
+                    WeaponDepthOfFieldFocalLength = DepthOfFieldState.Smooth(WeaponDepthOfFieldFocalLength, (AmandsGraphicsPlugin.WeaponDOFIronSightFocalLength.Value / 100f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
+                    WeaponDepthOfFieldMaxBlurSize = DepthOfFieldState.Smooth(WeaponDepthOfFieldMaxBlurSize, (AmandsGraphicsPlugin.WeaponDOFIronSightMaxBlurSize.Value / 10f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
                     break;
                 case EWeaponDepthOfFieldState.Sight:
-                    WeaponDepthOfFieldFocalLength += ((AmandsGraphicsPlugin.WeaponDOFSightFocalLength.Value / 100f) - WeaponDepthOfFieldFocalLength) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
-                    WeaponDepthOfFieldMaxBlurSize += ((AmandsGraphicsPlugin.WeaponDOFSightMaxBlurSize.Value / 10f) - WeaponDepthOfFieldMaxBlurSize) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
+                    WeaponDepthOfFieldFocalLength = DepthOfFieldState.Smooth(WeaponDepthOfFieldFocalLength, (AmandsGraphicsPlugin.WeaponDOFSightFocalLength.Value / 100f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
+                    WeaponDepthOfFieldMaxBlurSize = DepthOfFieldState.Smooth(WeaponDepthOfFieldMaxBlurSize, (AmandsGraphicsPlugin.WeaponDOFSightMaxBlurSize.Value / 10f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
                     break;
                 case EWeaponDepthOfFieldState.NVG:
-                    WeaponDepthOfFieldFocalLength += ((AmandsGraphicsPlugin.WeaponDOFNVGFocalLength.Value / 100f) - WeaponDepthOfFieldFocalLength) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
-                    WeaponDepthOfFieldMaxBlurSize += ((AmandsGraphicsPlugin.WeaponDOFNVGMaxBlurSize.Value / 10f) - WeaponDepthOfFieldMaxBlurSize) * Time.deltaTime * AmandsGraphicsPlugin.WeaponDOFSpeed.Value;
+                    WeaponDepthOfFieldFocalLength = DepthOfFieldState.Smooth(WeaponDepthOfFieldFocalLength, (AmandsGraphicsPlugin.WeaponDOFNVGFocalLength.Value / 100f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
+                    WeaponDepthOfFieldMaxBlurSize = DepthOfFieldState.Smooth(WeaponDepthOfFieldMaxBlurSize, (AmandsGraphicsPlugin.WeaponDOFNVGMaxBlurSize.Value / 10f), AmandsGraphicsPlugin.WeaponDOFSpeed.Value, Time.deltaTime);
                     break;
             }
+            MaintainWeaponDepthOfField();
             FPSCameraWeaponDepthOfField.focalLength = WeaponDepthOfFieldFocalLength * 100f;
             FPSCameraWeaponDepthOfField.maxBlurSize = WeaponDepthOfFieldMaxBlurSize * 10f;
         }
     }
-    public void AmandsOnPostRender(Camera cam)
+    private void InitializeCamera(GameObject fpscamera, PrismEffects prismeffects, LevelSettings settings, string sceneName)
     {
-        if (SurroundDepthOfField && backLens != null)
+        FPSCamera = fpscamera;
+        registeredLights.Clear();
+        registeredVolumetricLights.Clear();
+        defaultLightsUseLinearIntensity = GraphicsSettings.lightsUseLinearIntensity;
+        FPSCameraCamera = FPSCamera.GetComponent<Camera>();
+        FPSCameraPostProcessVolume = FPSCamera.GetComponent<PostProcessVolume>();
+        if (FPSCameraPostProcessVolume != null)
         {
-            SurroundDepthOfFieldFocusDistance = Mathf.Clamp(Vector3.Distance(Camera.current.transform.position, backLens.position),0.001f,1f);
-        }
-        else
-        {
-            SurroundDepthOfFieldFocusDistance = 0.1f;
-        }
-    }
-    public void ActivateAmandsGraphics(GameObject fpscamera, PrismEffects prismeffects)
-    {
-        if (FPSCamera == null)
-        {
-            FPSCamera = fpscamera;
-            if (FPSCamera != null)
+            FPSCameraPostProcessVolume.profile.TryGetSettings(out FPSCameraMotionBlur);
+            if (FPSCameraMotionBlur == null)
             {
-                registeredLights.Clear();
-                registeredVolumetricLights.Clear();
-                defaultLightsUseLinearIntensity = GraphicsSettings.lightsUseLinearIntensity;
-                if (FPSCameraCamera == null)
-                {
-                    FPSCameraCamera = FPSCamera.GetComponent<Camera>();
-                }
-                FPSCameraPostProcessVolume = FPSCamera.GetComponent<PostProcessVolume>();
-                if (FPSCameraPostProcessVolume != null)
-                {
-                    FPSCameraPostProcessVolume.profile.TryGetSettings(out FPSCameraMotionBlur);
-                    if (FPSCameraMotionBlur == null)
-                    {
-                        FPSCameraPostProcessVolume.profile.AddSettings<UnityEngine.Rendering.PostProcessing.MotionBlur>();
-                        FPSCameraPostProcessVolume.profile.TryGetSettings(out FPSCameraMotionBlur);
-                    }
-                }
-                FPSCameraPostProcessLayer = FPSCamera.GetComponent<PostProcessLayer>();
-                if (FPSCameraPostProcessLayer != null)
-                {
-                    FPSCameraDepthOfField = Traverse.Create(FPSCameraPostProcessLayer).Field("m_Bundles").GetValue<Dictionary<Type, PostProcessBundle>>()[typeof(UnityEngine.Rendering.PostProcessing.DepthOfField)].settings as UnityEngine.Rendering.PostProcessing.DepthOfField;
-                    FPSCameraDepthOfField.enabled.value = false;
-                }
-                FPSCameraWeaponDepthOfField = FPSCamera.GetComponent<UnityStandardAssets.ImageEffects.DepthOfField>();
-                if (FPSCameraWeaponDepthOfField != null)
-                {
-                    defaultFPSCameraWeaponDepthOfField = FPSCameraWeaponDepthOfField.enabled;
-                    defaultFPSCameraWeaponDepthOfFieldAperture = FPSCameraWeaponDepthOfField.aperture;
-                    defaultFPSCameraWeaponDepthOfFieldFocalLength = FPSCameraWeaponDepthOfField.focalLength;
-                    defaultFPSCameraWeaponDepthOfFieldFocalSize = FPSCameraWeaponDepthOfField.focalSize;
-                    defaultFPSCameraWeaponDepthOfFieldMaxBlurSize = FPSCameraWeaponDepthOfField.maxBlurSize;
-                    defaultFPSCameraWeaponDepthOfFieldBlurSampleCount = FPSCameraWeaponDepthOfField.blurSampleCount;
-                }
-                FPSCameraCC_Sharpen = FPSCamera.GetComponent<CC_Sharpen>();
-                if (FPSCameraCC_Sharpen != null)
-                {
-                    defaultFPSCameraSharpen = FPSCameraCC_Sharpen.enabled;
-                    defaultrampOffsetR = FPSCameraCC_Sharpen.rampOffsetR;
-                    defaultrampOffsetG = FPSCameraCC_Sharpen.rampOffsetG;
-                    defaultrampOffsetB = FPSCameraCC_Sharpen.rampOffsetB;
-                }
-                if (prismeffects != null)
-                {
-                    FPSCameraPrismEffects = prismeffects;
-                }
-                if (FPSCameraPrismEffects != null)
-                {
-                    defaulttoneValues = FPSCameraPrismEffects.toneValues;
-                    defaultsecondaryToneValues = FPSCameraPrismEffects.secondaryToneValues;
-                    defaultuseLut = FPSCameraPrismEffects.useLut;
-                }
-                FPSCameraBloomAndFlares.Clear();
-                foreach (BloomAndFlares bloomAndFlares in FPSCamera.GetComponents<BloomAndFlares>())
-                {
-                    FPSCameraBloomAndFlares.Add(bloomAndFlares, bloomAndFlares.bloomIntensity);
-                }
-                scene = SceneManager.GetActiveScene().name;
-                if (!sceneLevelSettings.ContainsKey(scene)) scene = "default";
-                levelSettings = GameObject.Find(sceneLevelSettings[scene]).GetComponent<LevelSettings>();
-                if (levelSettings != null)
-                {
-                    defaultZeroLevel = levelSettings.ZeroLevel;
-                    defaultSkyColor = levelSettings.SkyColor;
-                    defaultEquatorColor = levelSettings.EquatorColor;
-                    defaultGroundColor = levelSettings.GroundColor;
-                    defaultNightVisionSkyColor = levelSettings.NightVisionSkyColor;
-                    defaultNightVisionEquatorColor = levelSettings.NightVisionEquatorColor;
-                    defaultNightVisionGroundColor = levelSettings.NightVisionGroundColor;
-                }
-                FPSCameraCC_Vintage = FPSCamera.GetComponent<CC_Vintage>();
-                if (FPSCameraCC_Vintage != null)
-                {
-                    defaultFPSCameraCC_Vintage = FPSCameraCC_Vintage.enabled;
-                }
-                /*foreach (Component component in FPSCamera.GetComponents<Component>())
-                {
-                    if (component.ToString() == "FPS Camera (UnityStandardAssets.ImageEffects.GlobalFog)")
-                    {
-                        FPSCameraGlobalFog = component as Behaviour;
-                        defaultFPSCameraGlobalFog = FPSCameraGlobalFog.enabled;
-                        break;
-                    }
-                    if (component.ToString() == "FPS Camera (MBOIT_Scattering)")
-                    {
-                        mBOIT_Scattering = component;
-                        if (mBOIT_Scattering != null)
-                        {
-                            defaultMBOITZeroLevel = Traverse.Create(mBOIT_Scattering).Field("ZeroLevel").GetValue<float>();
-                        }
-                    }
-                }*/
-                mBOIT_Scattering = FPSCamera.GetComponent<MBOIT_Scattering>();
-                if (mBOIT_Scattering != null)
-                {
-                    defaultMBOITZeroLevel = mBOIT_Scattering.ZeroLevel;
-                }
-                FPSCameraColorCorrectionCurves = FPSCamera.GetComponent<ColorCorrectionCurves>();
-                if (FPSCameraColorCorrectionCurves != null)
-                {
-                    defaultFPSCameraColorCorrectionCurves = FPSCameraColorCorrectionCurves.enabled;
-                }
-                weatherController = WeatherController.Instance;
-                if (weatherController != null)
-                {
-                    if (weatherController.TimeOfDayController != null) defaultGradientColorKeys = weatherController.TimeOfDayController.LightColor.colorKeys;
-                    toDController = weatherController.TimeOfDayController;
-                    if (toDController != null)
-                    {
-                        defaultAmbientBrightness = toDController.AmbientBrightness;
-                        defaultAmbientContrast = toDController.AmbientContrast;
-                        defaultScatteringBrightnessMultiplier = toDController.ScatteringBrightnessMultiplier;
-                    }
-                    tOD_Sky = TOD_Sky.Instance;
-                    if (tOD_Sky != null)
-                    {
-                        defaultSunMeshBrightness = tOD_Sky.Sun.MeshBrightness;
-                        defaultLightIntensity = tOD_Sky.Night.LightIntensity;
-                    }
-                }
-                FPSCameraNightVision = FPSCamera.GetComponent<NightVision>();
-                if (FPSCameraNightVision != null)
-                {
-                    NVG = FPSCameraNightVision.On;
-                }
-                FPSCameraHBAO = FPSCamera.GetComponent<HBAO>();
-                if (FPSCameraHBAO != null)
-                {
-                    defaultFPSCameraHBAOAOSettings = FPSCameraHBAO.aoSettings;
-                    defaultFPSCameraHBAOColorBleedingSettings = FPSCameraHBAO.colorBleedingSettings;
-                    FPSCameraHBAOAOSettings = FPSCameraHBAO.aoSettings;
-                    FPSCameraHBAOColorBleedingSettings = FPSCameraHBAO.colorBleedingSettings;
-                }
-                GraphicsMode = true;
-                UpdateAmandsGraphics();
-                if ((AmandsGraphicsPlugin.SurroundDepthOfField.Value != EDepthOfField.Off || AmandsGraphicsPlugin.UIDepthOfField.Value != EUIDepthOfField.Off || AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off) && Graphics.activeTier == GraphicsTier.Tier2)
-                {
-                    PreloaderUI.Instance.CloseErrorScreen();
-                    PreloaderUI.Instance.ShowErrorScreen("High-Quality Color is Off", "Enable High-Quality Color on Graphics Settings for SurroundDOF, UIDOF and OpticDOF to work as intended");
-                }
-                // Needs bug detection
-                /*if (false)
-                {
-                    NotificationManagerClass.DisplayMessageNotification("Motion Blur needs anti-aliasing set to TAA", EFT.Communications.ENotificationDurationType.Long, EFT.Communications.ENotificationIconType.Alert, Color.red);
-                }*/
+                FPSCameraPostProcessVolume.profile.AddSettings<UnityEngine.Rendering.PostProcessing.MotionBlur>();
+                FPSCameraPostProcessVolume.profile.TryGetSettings(out FPSCameraMotionBlur);
+                FPSCameraMotionBlur.enabled.value = false;
             }
+            defaultMotionBlurEnabled = FPSCameraMotionBlur.enabled.value;
+            defaultMotionBlurEnabledOverride = FPSCameraMotionBlur.enabled.overrideState;
+            defaultMotionBlurSamples = FPSCameraMotionBlur.sampleCount.value;
+            defaultMotionBlurSamplesOverride = FPSCameraMotionBlur.sampleCount.overrideState;
+            defaultMotionBlurShutterAngle = FPSCameraMotionBlur.shutterAngle.value;
+            defaultMotionBlurShutterOverride = FPSCameraMotionBlur.shutterAngle.overrideState;
+        }
+        FPSCameraPostProcessLayer = FPSCamera.GetComponent<PostProcessLayer>();
+        if (FPSCameraPostProcessLayer != null)
+        {
+            FPSCameraDepthOfField = new DepthOfFieldState();
+            FPSCameraDepthOfField.Enabled = false;
+        }
+        FPSCameraWeaponDepthOfField = FPSCamera.GetComponent<UnityStandardAssets.ImageEffects.DepthOfField>();
+        if (FPSCameraWeaponDepthOfField != null)
+        {
+            defaultFPSCameraWeaponDepthOfField = FPSCameraWeaponDepthOfField.enabled;
+            defaultFPSCameraWeaponDepthOfFieldAperture = FPSCameraWeaponDepthOfField.aperture;
+            defaultFPSCameraWeaponDepthOfFieldFocalLength = FPSCameraWeaponDepthOfField.focalLength;
+            defaultFPSCameraWeaponDepthOfFieldFocalSize = FPSCameraWeaponDepthOfField.focalSize;
+            defaultFPSCameraWeaponDepthOfFieldMaxBlurSize = FPSCameraWeaponDepthOfField.maxBlurSize;
+            defaultFPSCameraWeaponDepthOfFieldBlurSampleCount = FPSCameraWeaponDepthOfField.blurSampleCount;
+        }
+        FPSCameraCC_Sharpen = FPSCamera.GetComponent<CC_Sharpen>();
+        if (FPSCameraCC_Sharpen != null)
+        {
+            defaultFPSCameraSharpen = FPSCameraCC_Sharpen.enabled;
+            defaultrampOffsetR = FPSCameraCC_Sharpen.rampOffsetR;
+            defaultrampOffsetG = FPSCameraCC_Sharpen.rampOffsetG;
+            defaultrampOffsetB = FPSCameraCC_Sharpen.rampOffsetB;
+        }
+        if (prismeffects != null)
+        {
+            FPSCameraPrismEffects = prismeffects;
+        }
+        if (FPSCameraPrismEffects != null)
+        {
+            defaultTonemapType = FPSCameraPrismEffects.tonemapType;
+            defaulttoneValues = FPSCameraPrismEffects.toneValues;
+            defaultsecondaryToneValues = FPSCameraPrismEffects.secondaryToneValues;
+            defaultuseLut = FPSCameraPrismEffects.useLut;
+        }
+        FPSCameraBloomAndFlares.Clear();
+        foreach (BloomAndFlares bloomAndFlares in FPSCamera.GetComponents<BloomAndFlares>())
+        {
+            FPSCameraBloomAndFlares.Add(bloomAndFlares, bloomAndFlares.bloomIntensity);
+        }
+        scene = sceneName;
+        levelSettings = settings;
+        if (levelSettings != null)
+        {
+            defaultZeroLevel = levelSettings.ZeroLevel;
+            defaultSkyColor = levelSettings.SkyColor;
+            defaultEquatorColor = levelSettings.EquatorColor;
+            defaultGroundColor = levelSettings.GroundColor;
+            defaultNightVisionSkyColor = levelSettings.NightVisionSkyColor;
+            defaultNightVisionEquatorColor = levelSettings.NightVisionEquatorColor;
+            defaultNightVisionGroundColor = levelSettings.NightVisionGroundColor;
+        }
+        FPSCameraCC_Vintage = FPSCamera.GetComponent<CC_Vintage>();
+        if (FPSCameraCC_Vintage != null)
+        {
+            defaultFPSCameraCC_Vintage = FPSCameraCC_Vintage.enabled;
+        }
+        mBOIT_Scattering = FPSCamera.GetComponent<MBOIT_Scattering>();
+        if (mBOIT_Scattering != null)
+        {
+            defaultMBOITZeroLevel = mBOIT_Scattering.ZeroLevel;
+        }
+        FPSCameraColorCorrectionCurves = FPSCamera.GetComponent<ColorCorrectionCurves>();
+        if (FPSCameraColorCorrectionCurves != null)
+        {
+            defaultFPSCameraColorCorrectionCurves = FPSCameraColorCorrectionCurves.enabled;
+        }
+        weatherController = WeatherController.Instance;
+        if (weatherController != null)
+        {
+            if (weatherController.TimeOfDayController != null) defaultGradientColorKeys = weatherController.TimeOfDayController.LightColor.colorKeys;
+            toDController = weatherController.TimeOfDayController;
+            if (toDController != null)
+            {
+                defaultAmbientBrightness = toDController.AmbientBrightness;
+                defaultAmbientContrast = toDController.AmbientContrast;
+                defaultScatteringBrightnessMultiplier = toDController.ScatteringBrightnessMultiplier;
+            }
+            tOD_Sky = TOD_Sky.Instance;
+            if (tOD_Sky != null)
+            {
+                defaultSunMeshBrightness = tOD_Sky.Sun.MeshBrightness;
+                defaultMoonMeshBrightness = tOD_Sky.Moon.MeshBrightness;
+                defaultMoonMeshContrast = tOD_Sky.Moon.MeshContrast;
+                defaultLightIntensity = tOD_Sky.Night.LightIntensity;
+            }
+        }
+        FPSCameraNightVision = FPSCamera.GetComponent<NightVision>();
+        if (FPSCameraNightVision != null)
+        {
+            NVG = FPSCameraNightVision.On;
+            defaultNightVisionNoiseIntensity = FPSCameraNightVision.NoiseIntensity;
+        }
+        FPSCameraHBAO = FPSCamera.GetComponent<HBAO>();
+        if (FPSCameraHBAO != null)
+        {
+            defaultFPSCameraHBAOAOSettings = FPSCameraHBAO.aoSettings;
+            defaultFPSCameraHBAOColorBleedingSettings = FPSCameraHBAO.colorBleedingSettings;
+            FPSCameraHBAOAOSettings = FPSCameraHBAO.aoSettings;
+            FPSCameraHBAOColorBleedingSettings = FPSCameraHBAO.colorBleedingSettings;
+        }
+        fastBlur = FPSCamera.GetComponent<FastBlur>();
+        FPSCameraChromaticAberration = GetCameraEffect<UnityEngine.Rendering.PostProcessing.ChromaticAberration>(FPSCameraPostProcessLayer);
+        cameraInitialized = true;
+        if (GraphicsMode) UpdateAmandsGraphics();
+        if ((AmandsGraphicsPlugin.SurroundDepthOfField.Value != EDepthOfField.Off || AmandsGraphicsPlugin.UIDepthOfField.Value != EUIDepthOfField.Off || AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off) && Graphics.activeTier == GraphicsTier.Tier2)
+        {
+            PreloaderUI.Instance.CloseErrorScreen();
+            PreloaderUI.Instance.ShowErrorScreen("High-Quality Color is Off", "Enable High-Quality Color on Graphics Settings for SurroundDOF, UIDOF and OpticDOF to work as intended");
         }
     }
     public void ActivateAmandsOpticDepthOfField(GameObject baseopticcamera)
     {
-        if (OpticCamera == null)
+        if (OpticCamera != baseopticcamera || OpticCameraDepthOfField == null)
         {
+            bool cameraChanged = OpticCamera != baseopticcamera;
             OpticCamera = baseopticcamera;
+            OpticCameraDepthOfField = null;
+            if (cameraChanged)
+            {
+                TargetCollider = null;
+                OpticDOFAnimation = 0f;
+                OpticDOFFocusDistance = AmandsGraphicsPlugin.OpticDOFRaycastDistance.Value;
+                OpticDOFFocusDistanceAnimation = OpticDOFFocusDistance;
+            }
             if (OpticCamera != null)
             {
+                OpticCameraCamera = OpticCamera.GetComponent<Camera>();
+                OpticCameraThermalVision = OpticCamera.GetComponent<ThermalVision>();
                 OpticCameraPostProcessLayer = OpticCamera.GetComponent<PostProcessLayer>();
                 if (OpticCameraPostProcessLayer != null)
                 {
-                    OpticCameraDepthOfField = Traverse.Create(OpticCameraPostProcessLayer).Field("m_Bundles").GetValue<Dictionary<Type, PostProcessBundle>>()[typeof(UnityEngine.Rendering.PostProcessing.DepthOfField)].settings as UnityEngine.Rendering.PostProcessing.DepthOfField;
+                    OpticCameraDepthOfField = new DepthOfFieldState();
                     if (OpticCameraDepthOfField != null)
                     {
-                        OpticCameraDepthOfField.enabled.value = AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off;
-                        OpticCameraDepthOfField.kernelSize.value = AmandsGraphicsPlugin.OpticDOFKernelSize.Value;
+                        OpticCameraDepthOfField.Enabled = IsCameraReady && GraphicsMode && AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off;
+                        OpticCameraDepthOfField.KernelSize = AmandsGraphicsPlugin.OpticDOFKernelSize.Value;
                     }
                 }
             }
@@ -793,6 +751,8 @@ public class AmandsGraphicsClass : MonoBehaviour
     }
     public void UpdateAmandsGraphics()
     {
+        if (!IsCameraReady || !GraphicsMode) return;
+        RemoveDestroyedLights();
         if (AmandsGraphicsPlugin.HealthEffectHit.Value == EEnabledFeature.On)
         {
             if (amandsHitEffectClass == null)
@@ -822,6 +782,9 @@ public class AmandsGraphicsClass : MonoBehaviour
                     break;
                 case "City_Scripts":
                     mBOIT_Scattering.ZeroLevel = defaultMBOITZeroLevel + AmandsGraphicsPlugin.StreetsFogLevel.Value;
+                    break;
+                case MapProfiles.Labyrinth:
+                    mBOIT_Scattering.ZeroLevel = defaultMBOITZeroLevel + AmandsGraphicsPlugin.LabyrinthFogLevel.Value;
                     break;
                 case "Laboratory_Scripts":
                     break;
@@ -887,14 +850,14 @@ public class AmandsGraphicsClass : MonoBehaviour
         {
             SurroundDepthOfField = AmandsGraphicsPlugin.SurroundDepthOfField.Value != EDepthOfField.Off;
             UIDepthOfField = AmandsGraphicsPlugin.UIDepthOfField.Value != EUIDepthOfField.Off;
-            FPSCameraDepthOfField.enabled.value = false;
-            FPSCameraDepthOfField.kernelSize.value = AmandsGraphicsPlugin.DOFKernelSize.Value;
+            FPSCameraDepthOfField.Enabled = false;
+            FPSCameraDepthOfField.KernelSize = AmandsGraphicsPlugin.DOFKernelSize.Value;
         }
         if (FPSCameraWeaponDepthOfField != null)
         {
             FPSCameraWeaponDepthOfField.enabled = AmandsGraphicsPlugin.WeaponDepthOfField.Value != EWeaponDepthOfField.Off;
             FPSCameraWeaponDepthOfField.aperture = AmandsGraphicsPlugin.WeaponDOFAperture.Value;
-            FPSCameraWeaponDepthOfField.focalSize = 100f;
+            FPSCameraWeaponDepthOfField.focalSize = Mathf.Clamp(defaultFPSCameraWeaponDepthOfFieldFocalSize, 0f, 2f);
             FPSCameraWeaponDepthOfField.blurSampleCount = AmandsGraphicsPlugin.WeaponDOFBlurSampleCount.Value;
         }
         ApertureAnimationCurve = new AnimationCurve(
@@ -904,10 +867,10 @@ public class AmandsGraphicsClass : MonoBehaviour
             new Keyframe(6f, AmandsGraphicsPlugin.OpticDOFAperture6x.Value));
         if (OpticCameraDepthOfField != null)
         {
-            OpticCameraDepthOfField.enabled.value = AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off;
-            OpticCameraDepthOfField.kernelSize.value = AmandsGraphicsPlugin.OpticDOFKernelSize.Value;
+            OpticCameraDepthOfField.Enabled = AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off;
+            OpticCameraDepthOfField.KernelSize = AmandsGraphicsPlugin.OpticDOFKernelSize.Value;
         }
-        if (AmandsGraphicsPlugin.NightAmbientLight.Value == EEnabledFeature.On)
+        if (AmandsGraphicsPlugin.NightAmbientLight.Value == EEnabledFeature.On && scene != MapProfiles.Labyrinth)
         {
             if (toDController != null)
             {
@@ -942,7 +905,7 @@ public class AmandsGraphicsClass : MonoBehaviour
         {
             if (toDController != null)
             {
-                if (scene != "Laboratory_Scripts")
+                if (scene != "Laboratory_Scripts" && scene != MapProfiles.Labyrinth)
                 {
                     NVGAmbientContrast.RemoveKey(0);
                 }
@@ -952,6 +915,7 @@ public class AmandsGraphicsClass : MonoBehaviour
                     case "Shopping_Mall_Scripts":
                         NVGAmbientContrast.AddKey(0f, AmandsGraphicsPlugin.InterchangeNVGAmbientContrast.Value);
                         break;
+                    case MapProfiles.Labyrinth:
                     case "Laboratory_Scripts":
                         toDController.AmbientContrast = defaultAmbientContrast;
                         break;
@@ -959,7 +923,7 @@ public class AmandsGraphicsClass : MonoBehaviour
                         NVGAmbientContrast.AddKey(0f, AmandsGraphicsPlugin.NVGAmbientContrast.Value);
                         break;
                 }
-                if (scene != "Laboratory_Scripts")
+                if (scene != "Laboratory_Scripts" && scene != MapProfiles.Labyrinth)
                 {
                     toDController.AmbientContrast = NVGAmbientContrast;
                 }
@@ -968,6 +932,11 @@ public class AmandsGraphicsClass : MonoBehaviour
             {
                 switch (scene)
                 {
+                    case MapProfiles.Labyrinth:
+                        levelSettings.NightVisionSkyColor = defaultNightVisionSkyColor;
+                        levelSettings.NightVisionEquatorColor = defaultNightVisionEquatorColor;
+                        levelSettings.NightVisionGroundColor = defaultNightVisionGroundColor;
+                        break;
                     case "Shopping_Mall_Scripts":
                         levelSettings.NightVisionSkyColor = Color.Lerp(Color.black, defaultNightVisionSkyColor, AmandsGraphicsPlugin.InterchangeNVGOriginalSkyColor.Value);
                         levelSettings.NightVisionEquatorColor = Color.Lerp(Color.black, defaultNightVisionEquatorColor, AmandsGraphicsPlugin.InterchangeNVGOriginalSkyColor.Value);
@@ -984,19 +953,7 @@ public class AmandsGraphicsClass : MonoBehaviour
             {
                 tOD_Sky.Night.LightIntensity = defaultLightIntensity * AmandsGraphicsPlugin.NVGMoonLightIntensity.Value;
             }
-            if (FPSCameraNightVision != null)
-            {
-                switch (scene)
-                {
-                    case "Shopping_Mall_Scripts":
-                        FPSCameraNightVision.NoiseIntensity = defaultNightVisionNoiseIntensity * AmandsGraphicsPlugin.InterchangeNVGNoiseIntensity.Value;
-                        break;
-                    default:
-                        FPSCameraNightVision.NoiseIntensity = defaultNightVisionNoiseIntensity * AmandsGraphicsPlugin.NVGNoiseIntensity.Value;
-                        break;
-                }
-                FPSCameraNightVision.ApplySettings();
-            }
+            ApplyNightVisionNoise();
         }
         else if (NVG)
         {
@@ -1005,7 +962,7 @@ public class AmandsGraphicsClass : MonoBehaviour
             {
                 FPSCameraWeaponDepthOfField.enabled = AmandsGraphicsPlugin.WeaponDepthOfField.Value != EWeaponDepthOfField.Off;
                 FPSCameraWeaponDepthOfField.aperture = AmandsGraphicsPlugin.WeaponDOFAperture.Value;
-                FPSCameraWeaponDepthOfField.focalSize = 100f;
+                FPSCameraWeaponDepthOfField.focalSize = Mathf.Clamp(defaultFPSCameraWeaponDepthOfFieldFocalSize, 0f, 2f);
                 FPSCameraWeaponDepthOfField.blurSampleCount = AmandsGraphicsPlugin.WeaponDOFBlurSampleCount.Value;
             }
             return;
@@ -1017,6 +974,11 @@ public class AmandsGraphicsClass : MonoBehaviour
             {
                 switch (scene)
                 {
+                    case MapProfiles.Labyrinth:
+                        FPSCameraHBAOAOSettings.intensity = AmandsGraphicsPlugin.LabyrinthHBAOIntensity.Value;
+                        FPSCameraHBAOColorBleedingSettings.saturation = AmandsGraphicsPlugin.LabyrinthHBAOSaturation.Value;
+                        FPSCameraHBAOColorBleedingSettings.albedoMultiplier = AmandsGraphicsPlugin.LabyrinthHBAOAlbedoMultiplier.Value;
+                        break;
                     case "Laboratory_Scripts":
                         FPSCameraHBAOAOSettings.intensity = AmandsGraphicsPlugin.LabsHBAOIntensity.Value;
                         FPSCameraHBAOColorBleedingSettings.saturation = AmandsGraphicsPlugin.LabsHBAOSaturation.Value;
@@ -1082,7 +1044,7 @@ public class AmandsGraphicsClass : MonoBehaviour
         {
             if (AmandsGraphicsPlugin.SunColor.Value)
             {
-                gradientColorKeys = weatherController.TimeOfDayController.LightColor.colorKeys;
+                gradientColorKeys = new GradientColorKey[6];
                 gradientColorKeys[0] = new GradientColorKey(AmandsGraphicsPlugin.LightColorIndex0.Value, 0.0f);
                 gradientColorKeys[1] = new GradientColorKey(AmandsGraphicsPlugin.LightColorIndex1.Value, 0.5115129f);
                 gradientColorKeys[2] = new GradientColorKey(AmandsGraphicsPlugin.LightColorIndex2.Value, 0.5266652f);
@@ -1123,6 +1085,9 @@ public class AmandsGraphicsClass : MonoBehaviour
                             levelSettings.SkyColor = defaultSkyColor;
                         }
                         levelSettings.ZeroLevel = defaultZeroLevel + AmandsGraphicsPlugin.StreetsFogLevel.Value;
+                        break;
+                    case MapProfiles.Labyrinth:
+                        levelSettings.ZeroLevel = defaultZeroLevel + AmandsGraphicsPlugin.LabyrinthFogLevel.Value;
                         break;
                     case "Laboratory_Scripts":
                         break;
@@ -1212,7 +1177,7 @@ public class AmandsGraphicsClass : MonoBehaviour
                             levelSettings.SkyColor = defaultSkyColor;
                         }
                         break;
-                    default:
+                    case MapProfiles.Hideout:
                         levelSettings.SkyColor = AmandsGraphicsPlugin.HideoutSkyColor.Value / 10;
                         levelSettings.EquatorColor = AmandsGraphicsPlugin.HideoutSkyColor.Value / 10;
                         levelSettings.GroundColor = AmandsGraphicsPlugin.HideoutSkyColor.Value / 10;
@@ -1231,6 +1196,9 @@ public class AmandsGraphicsClass : MonoBehaviour
                         break;
                     case "City_Scripts":
                         levelSettings.ZeroLevel = defaultZeroLevel + AmandsGraphicsPlugin.StreetsFogLevel.Value;
+                        break;
+                    case MapProfiles.Labyrinth:
+                        levelSettings.ZeroLevel = defaultZeroLevel + AmandsGraphicsPlugin.LabyrinthFogLevel.Value;
                         break;
                     case "Laboratory_Scripts":
                         break;
@@ -1282,9 +1250,11 @@ public class AmandsGraphicsClass : MonoBehaviour
                 FPSCameraCC_Sharpen.rampOffsetB = 0f;
             }
         }
-        if (FPSCameraGlobalFog != null)
+        // The game's fog height lives on MBOIT and LevelSettings, so those are what get reset or offset
+        if (AmandsGraphicsPlugin.UseBSGGlobalFog.Value)
         {
-            FPSCameraGlobalFog.enabled = AmandsGraphicsPlugin.UseBSGGlobalFog.Value;
+            if (mBOIT_Scattering != null) mBOIT_Scattering.ZeroLevel = defaultMBOITZeroLevel;
+            if (levelSettings != null) levelSettings.ZeroLevel = defaultZeroLevel;
         }
         if (FPSCameraColorCorrectionCurves != null)
         {
@@ -1320,6 +1290,24 @@ public class AmandsGraphicsClass : MonoBehaviour
     }
     private void ResetGraphics()
     {
+        RemoveDestroyedLights();
+        SurroundDepthOfField = false;
+        UIDepthOfField = false;
+        SurroundDepthOfFieldEnabled = false;
+        SurroundDepthOfFieldAnimation = 0f;
+        UIDepthOfFieldAnimation = 0f;
+        OpticDOFAnimation = 0f;
+        if (FPSCameraDepthOfField != null) FPSCameraDepthOfField.Enabled = false;
+        if (OpticCameraDepthOfField != null) OpticCameraDepthOfField.Enabled = false;
+        if (FPSCameraMotionBlur != null)
+        {
+            FPSCameraMotionBlur.enabled.value = defaultMotionBlurEnabled;
+            FPSCameraMotionBlur.enabled.overrideState = defaultMotionBlurEnabledOverride;
+            FPSCameraMotionBlur.sampleCount.value = defaultMotionBlurSamples;
+            FPSCameraMotionBlur.sampleCount.overrideState = defaultMotionBlurSamplesOverride;
+            FPSCameraMotionBlur.shutterAngle.value = defaultMotionBlurShutterAngle;
+            FPSCameraMotionBlur.shutterAngle.overrideState = defaultMotionBlurShutterOverride;
+        }
         if (mBOIT_Scattering != null)
         {
             mBOIT_Scattering.ZeroLevel = defaultMBOITZeroLevel;
@@ -1353,7 +1341,7 @@ public class AmandsGraphicsClass : MonoBehaviour
         }
         if (FPSCameraPrismEffects != null)
         {
-            FPSCameraPrismEffects.tonemapType = Prism.Utils.TonemapType.Filmic;
+            FPSCameraPrismEffects.tonemapType = defaultTonemapType;
             FPSCameraPrismEffects.toneValues = defaulttoneValues;
             FPSCameraPrismEffects.secondaryToneValues = defaultsecondaryToneValues;
             FPSCameraPrismEffects.useLut = defaultuseLut;
@@ -1384,15 +1372,11 @@ public class AmandsGraphicsClass : MonoBehaviour
         if (tOD_Sky != null)
         {
             tOD_Sky.Sun.MeshBrightness = defaultSunMeshBrightness;
-            tOD_Sky.Moon.MeshBrightness = 0.8f;
-            tOD_Sky.Moon.MeshContrast = 1f;
+            tOD_Sky.Moon.MeshBrightness = defaultMoonMeshBrightness;
+            tOD_Sky.Moon.MeshContrast = defaultMoonMeshContrast;
             tOD_Sky.Night.LightIntensity = defaultLightIntensity;
         }
-        if (FPSCameraNightVision)
-        {
-            FPSCameraNightVision.NoiseIntensity = defaultNightVisionNoiseIntensity;
-            FPSCameraNightVision.ApplySettings();
-        }
+        RestoreNightVisionNoise();
         if (FPSCameraCC_Vintage != null)
         {
             FPSCameraCC_Vintage.enabled = defaultFPSCameraCC_Vintage;
@@ -1404,10 +1388,6 @@ public class AmandsGraphicsClass : MonoBehaviour
             FPSCameraCC_Sharpen.rampOffsetG = defaultrampOffsetG;
             FPSCameraCC_Sharpen.rampOffsetB = defaultrampOffsetB;
         }
-        if (FPSCameraGlobalFog != null)
-        {
-            FPSCameraGlobalFog.enabled = defaultFPSCameraGlobalFog;
-        }
         if (FPSCameraColorCorrectionCurves != null)
         {
             FPSCameraColorCorrectionCurves.enabled = defaultFPSCameraColorCorrectionCurves;
@@ -1417,7 +1397,7 @@ public class AmandsGraphicsClass : MonoBehaviour
     {
         if (FPSCameraPrismEffects != null)
         {
-            FPSCameraPrismEffects.tonemapType = Prism.Utils.TonemapType.Filmic;
+            FPSCameraPrismEffects.tonemapType = defaultTonemapType;
             FPSCameraPrismEffects.toneValues = defaulttoneValues;
             FPSCameraPrismEffects.secondaryToneValues = defaultsecondaryToneValues;
             FPSCameraPrismEffects.toneValues += new Vector3(0f, (AmandsGraphicsPlugin.Brightness.Value - 0.5f), 0f);
@@ -1474,10 +1454,17 @@ public class AmandsGraphicsClass : MonoBehaviour
                     FPSCameraPrismEffects.toneValues = AmandsGraphicsPlugin.ShorelineACES.Value;
                     FPSCameraPrismEffects.secondaryToneValues = AmandsGraphicsPlugin.ShorelineACESS.Value;
                     break;
-                default:
+                case MapProfiles.Labyrinth:
+                    FPSCameraPrismEffects.toneValues = AmandsGraphicsPlugin.LabyrinthACES.Value;
+                    FPSCameraPrismEffects.secondaryToneValues = AmandsGraphicsPlugin.LabyrinthACESS.Value;
+                    break;
+                case MapProfiles.Hideout:
                     FPSCameraPrismEffects.toneValues = AmandsGraphicsPlugin.HideoutACES.Value;
                     FPSCameraPrismEffects.secondaryToneValues = AmandsGraphicsPlugin.HideoutACESS.Value;
                     break;
+                default:
+                    DefaultTonemap();
+                    return;
             }
             FPSCameraPrismEffects.toneValues += new Vector3(0f, (AmandsGraphicsPlugin.Brightness.Value - 0.5f) * 4f, 0f);
         }
@@ -1533,10 +1520,17 @@ public class AmandsGraphicsClass : MonoBehaviour
                     FPSCameraPrismEffects.toneValues = AmandsGraphicsPlugin.ShorelineFilmic.Value;
                     FPSCameraPrismEffects.secondaryToneValues = AmandsGraphicsPlugin.ShorelineFilmicS.Value;
                     break;
-                default:
+                case MapProfiles.Labyrinth:
+                    FPSCameraPrismEffects.toneValues = AmandsGraphicsPlugin.LabyrinthFilmic.Value;
+                    FPSCameraPrismEffects.secondaryToneValues = AmandsGraphicsPlugin.LabyrinthFilmicS.Value;
+                    break;
+                case MapProfiles.Hideout:
                     FPSCameraPrismEffects.toneValues = AmandsGraphicsPlugin.HideoutFilmic.Value;
                     FPSCameraPrismEffects.secondaryToneValues = AmandsGraphicsPlugin.HideoutFilmicS.Value;
                     break;
+                default:
+                    DefaultTonemap();
+                    return;
             }
             FPSCameraPrismEffects.toneValues += new Vector3(0f, (AmandsGraphicsPlugin.Brightness.Value - 0.5f), 0f);
         }
@@ -1581,8 +1575,14 @@ public class AmandsGraphicsClass : MonoBehaviour
                 case "shoreline_scripts":
                     tonemap = AmandsGraphicsPlugin.ShorelineTonemap.Value;
                     break;
-                default:
+                case MapProfiles.Labyrinth:
+                    tonemap = AmandsGraphicsPlugin.LabyrinthTonemap.Value;
+                    break;
+                case MapProfiles.Hideout:
                     tonemap = AmandsGraphicsPlugin.HideoutTonemap.Value;
+                    break;
+                default:
+                    tonemap = ETonemap.Default;
                     break;
             }
             switch (tonemap)
@@ -1606,7 +1606,7 @@ public class AmandsGraphicsClass : MonoBehaviour
             PreloaderUI.Instance.CloseErrorScreen();
             PreloaderUI.Instance.ShowErrorScreen("High-Quality Color is Off", "Enable High-Quality Color on Graphics Settings for SurroundDOF, UIDOF and OpticDOF to work as intended");
         }
-        if (GraphicsMode)
+        if (IsCameraReady && GraphicsMode)
         {
             UpdateAmandsGraphics();
         }

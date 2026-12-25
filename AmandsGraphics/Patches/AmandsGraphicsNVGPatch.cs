@@ -8,13 +8,17 @@ public sealed class AmandsGraphicsNVGPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(NightVision).GetMethods(BindingFlags.Instance | BindingFlags.Public).First(x => x.GetParameters().Count() == 1 && x.GetParameters()[0].Name == "on" && x.Name != "StartSwitch");
+        return typeof(NightVision).GetMethod(nameof(NightVision.Switch));
     }
 
     [PatchPostfix]
     public static void PatchPostFix(ref NightVision __instance, bool on)
     {
-        if (AmandsGraphicsPlugin.AmandsGraphicsClass.GraphicsMode && AmandsGraphicsClass.Player != null && AmandsGraphicsClass.NVG != on && AmandsGraphicsClass.FPSCameraNightVision != null)
+        var graphics = AmandsGraphicsPlugin.AmandsGraphicsClass;
+        if (graphics == null || !graphics.IsCameraReady || __instance != AmandsGraphicsClass.FPSCameraNightVision)
+            return;
+
+        if (graphics.GraphicsMode && AmandsGraphicsClass.NVG != on)
         {
             AmandsGraphicsClass.NVG = on;
             AmandsGraphicsPlugin.AmandsGraphicsClass.UpdateAmandsGraphics();

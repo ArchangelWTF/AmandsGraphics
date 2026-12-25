@@ -8,7 +8,7 @@ public sealed class AmandsBattleUIScreenPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(EftBattleUIScreen).GetMethods(BindingFlags.Instance | BindingFlags.Public).First(x => x.Name == "Show" && x.GetParameters()[0].Name == "owner");
+        return typeof(EftBattleUIScreen).GetMethods(BindingFlags.Instance | BindingFlags.Public).First(x => x.Name == "Show" && x.GetParameters().Length > 0 && x.GetParameters()[0].Name == "owner");
     }
 
     [PatchPostfix]

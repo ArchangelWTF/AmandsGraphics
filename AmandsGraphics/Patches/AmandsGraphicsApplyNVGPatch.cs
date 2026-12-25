@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using SPT.Reflection.Patching;
 using BSG.CameraEffects;
+using AmandsGraphics.Enums;
 
 namespace AmandsGraphics.Patches;
 
@@ -11,22 +12,30 @@ public sealed class AmandsGraphicsApplyNVGPatch : ModulePatch
         return typeof(NightVision).GetMethod(nameof(NightVision.StartSwitch));
     }
 
-    [PatchPostfix]
-    public static void PatchPostFix(ref NightVision __instance)
+    [PatchPrefix]
+    public static void PatchPrefix(NightVision __instance)
     {
-        if (AmandsGraphicsPlugin.AmandsGraphicsClass.GraphicsMode && AmandsGraphicsClass.Player != null)
+        // Put the game's noise back before the switch so the postfix does not multiply an already multiplied value
+        if (IsCurrentCamera(__instance))
+            AmandsGraphicsClass.CaptureOriginalNightVisionNoise();
+    }
+
+    [PatchPostfix]
+    public static void PatchPostFix(NightVision __instance)
+    {
+        if (IsCurrentCamera(__instance))
         {
-            AmandsGraphicsClass.defaultNightVisionNoiseIntensity = __instance.NoiseIntensity;
-            switch (AmandsGraphicsClass.scene)
+            AmandsGraphicsClass.CaptureOriginalNightVisionNoise();
+            if (AmandsGraphicsPlugin.AmandsGraphicsClass.GraphicsMode && AmandsGraphicsPlugin.NVG.Value == EEnabledFeature.On)
             {
-                case "Shopping_Mall_Terrain":
-                    __instance.NoiseIntensity = AmandsGraphicsClass.defaultNightVisionNoiseIntensity * AmandsGraphicsPlugin.InterchangeNVGNoiseIntensity.Value;
-                    break;
-                default:
-                    __instance.NoiseIntensity = AmandsGraphicsClass.defaultNightVisionNoiseIntensity * AmandsGraphicsPlugin.NVGNoiseIntensity.Value;
-                    break;
+                AmandsGraphicsClass.ApplyNightVisionNoise();
             }
-            __instance.ApplySettings();
         }
+    }
+
+    private static bool IsCurrentCamera(NightVision instance)
+    {
+        var graphics = AmandsGraphicsPlugin.AmandsGraphicsClass;
+        return graphics != null && graphics.IsCameraReady && instance == AmandsGraphicsClass.FPSCameraNightVision;
     }
 }

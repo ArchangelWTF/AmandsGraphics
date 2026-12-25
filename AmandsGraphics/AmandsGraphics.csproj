@@ -8,6 +8,8 @@
     <Version>1.7.0</Version>  
     <PluginGuid>com.Amanda.Graphics</PluginGuid>
     <PluginName>Amands's Graphics</PluginName>
+    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == '' and '$(GameManagedDirectory)' != ''">$(GameManagedDirectory)/Assembly-CSharp.dll</GameAssemblyPath>
+    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == ''">../References/hollowed.dll</GameAssemblyPath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BepInEx.Core" Version="5.*" />
@@ -15,7 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
-      <HintPath>..\References\hollowed.dll</HintPath>
+      <HintPath>$(GameAssemblyPath)</HintPath>
     </Reference>
     <Reference Include="Assembly-CSharp-firstpass">
       <HintPath>..\References\Assembly-CSharp-firstpass.dll</HintPath>
@@ -68,6 +70,13 @@
     </Reference>
   </ItemGroup>
 
+  <!-- Optional read-only compatibility build against an installed game's managed assemblies. -->
+  <ItemGroup Condition="'$(GameManagedDirectory)' != ''">
+    <Reference Update="@(Reference)">
+      <HintPath Condition="Exists('$(GameManagedDirectory)/%(Reference.Identity).dll')">$(GameManagedDirectory)/%(Reference.Identity).dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
   <!-- Generate constants from the MSBuild Version so [BepInPlugin] stays in sync -->
   <Target Name="GeneratePluginInfo" BeforeTargets="CoreCompile">
     <PropertyGroup>
@@ -95,15 +104,12 @@
   <!-- Build script-->
   <Target Name="CleanUnwantedFiles" AfterTargets="Build">
     <ItemGroup>
-      <UnwantedFiles Include="$(OutputPath)*.pdb; $(OutputPath)*.deps.json; $(OutputPath)*.dll" Exclude="$(OutputPath)AmandsGraphics.dll;" />
+      <UnwantedFiles Include="$(TargetDir)*.pdb; $(TargetDir)*.deps.json; $(TargetDir)*.dll" Exclude="$(TargetPath)" />
     </ItemGroup>
     <Delete Files="@(UnwantedFiles)" />
   </Target>
   <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles">
     <MakeDir Directories="$(ReleaseOutputDir)" />
-    <ItemGroup>
-      <RemainingFiles Include="$(OutputPath)**/*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(RemainingFiles)" DestinationFiles="@(RemainingFiles->'$(ReleaseOutputDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ReleaseOutputDir)" />
   </Target>
 </Project>
