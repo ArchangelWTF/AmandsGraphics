@@ -192,7 +192,7 @@ public partial class AmandsGraphicsClass
         if (enabled)
         {
             UpdateOpticFocusDistance();
-            _opticDepthOfField.Aperture = _opticApertures.Evaluate(Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom());
+            _opticDepthOfField.Aperture = _opticApertures.Evaluate(Player.ProceduralWeaponAnimation.CurrentAimingMod.GetRealOpticZoom());
         }
 
         _opticAnimation = PhysicalDepthOfField.Smooth(_opticAnimation, enabled ? 1f : 0f, AmandsGraphicsPlugin.OpticDOFSpeed.Value, Time.deltaTime);
@@ -299,7 +299,7 @@ public partial class AmandsGraphicsClass
 
         var weapon = Player.ProceduralWeaponAnimation;
         return weapon != null && weapon.IsAiming && weapon.CurrentAimingMod != null
-            && weapon.CurrentAimingMod.GetCurrentOpticZoom() > minimumZoom - 0.1f
+            && weapon.CurrentAimingMod.GetRealOpticZoom() > minimumZoom - 0.1f
             && (mode != EDepthOfField.HoldingBreathOnly || Player.Physical.HoldingBreath);
     }
 

@@ -440,7 +440,7 @@ public partial class AmandsGraphicsClass : MonoBehaviour
         if (GraphicsMode && AmandsGraphicsPlugin.OpticDepthOfField.Value != EDepthOfField.Off && OpticCameraDepthOfField != null)
         {
             OpticDOFEnabled = IsOpticAiming(AmandsGraphicsPlugin.OpticDOFOpticZoom.Value, AmandsGraphicsPlugin.OpticDepthOfField.Value)
-                && (OpticCameraThermalVision == null || !OpticCameraThermalVision.On);
+                && (OpticCameraThermalVision == null || !OpticCameraThermalVision.enabled);
 
             if (OpticDOFEnabled)
             {
@@ -495,7 +495,7 @@ public partial class AmandsGraphicsClass : MonoBehaviour
                         UpdateTrackedFocus();
                         break;
                 }
-                OpticCameraDepthOfField.Aperture = ApertureAnimationCurve.Evaluate(Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom());
+                OpticCameraDepthOfField.Aperture = ApertureAnimationCurve.Evaluate(Player.ProceduralWeaponAnimation.CurrentAimingMod.GetRealOpticZoom());
             }
 
             OpticDOFAnimation = DepthOfFieldState.Smooth(OpticDOFAnimation, (OpticDOFEnabled ? 1f : 0f), AmandsGraphicsPlugin.OpticDOFSpeed.Value, Time.deltaTime);

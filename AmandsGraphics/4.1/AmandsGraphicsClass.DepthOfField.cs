@@ -42,7 +42,7 @@ public partial class AmandsGraphicsClass
         return GraphicsMode && opticRendering && OpticCamera != null && OpticCamera.activeInHierarchy
             && Player != null && !Player.IsLooking && Player.ProceduralWeaponAnimation != null
             && Player.ProceduralWeaponAnimation.IsAiming && Player.ProceduralWeaponAnimation.CurrentAimingMod != null
-            && Player.ProceduralWeaponAnimation.CurrentAimingMod.GetCurrentOpticZoom() > minimumZoom - 0.1f
+            && Player.ProceduralWeaponAnimation.CurrentAimingMod.GetRealOpticZoom() > minimumZoom - 0.1f
             && (mode != EDepthOfField.HoldingBreathOnly || HoldingBreath);
     }
 
