@@ -3,7 +3,11 @@ using UnityEngine;
 
 namespace AmandsGraphics;
 
+#if SPT_4_1
 public sealed class AmandsToggleText : MonoBehaviour
+#else
+public sealed class AmandsToggleText(IntPtr pointer) : MonoBehaviour(pointer)
+#endif
 {
     public TMP_Text TMPText { get; private set; }
 

@@ -1,22 +1,36 @@
-using System.Collections;
 using AmandsGraphics.Enums;
 using BepInEx;
 using BepInEx.Configuration;
-using SPT.Reflection.Patching;
 using UnityEngine;
+#if SPT_4_1
+using System.Collections;
+using SPT.Reflection.Patching;
 using UnityEngine.Rendering.PostProcessing;
+using EBlurSampleCount = UnityStandardAssets.ImageEffects.DepthOfField.BlurSampleCount;
+#else
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Configuration;
+using Il2CppInterop.Runtime.Injection;
+using RenderStackStructure.ImageEffects.DepthOfFieldStructure;
+using SPTushonka.Reflection.Patching;
+#endif
 
 namespace AmandsGraphics;
 
 [BepInPlugin(AmandsGraphicsCompileConstants.PLUGIN_GUID, AmandsGraphicsCompileConstants.PLUGIN_NAME, AmandsGraphicsCompileConstants.PLUGIN_VERSION)]
+#if SPT_4_1
 public class AmandsGraphicsPlugin : BaseUnityPlugin
+#else
+[BepInDependency("com.sptushonka.core")]
+public class AmandsGraphicsPlugin : BasePlugin
+#endif
 {
     public static AmandsGraphicsClass AmandsGraphicsClass { get; private set; }
     public static ConfigEntry<KeyboardShortcut> GraphicsToggle { get; set; }
     public static ConfigEntry<EDebugMode> DebugMode { get; set; }
 
     public static ConfigEntry<EEnabledFeature> MotionBlur { get; set; }
-    public static ConfigEntry<int> MotionBlurSampleCount { get; set; }  
     public static ConfigEntry<float> MotionBlurShutterAngle { get; set; }
 
     public static ConfigEntry<EEnabledFeature> HBAO { get; set; }
@@ -52,7 +66,7 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
     public static ConfigEntry<float> WeaponDOFSightFocalLength { get; set; }
     public static ConfigEntry<float> WeaponDOFNVGFocalLength { get; set; }
     public static ConfigEntry<float> WeaponDOFAperture { get; set; }
-    public static ConfigEntry<UnityStandardAssets.ImageEffects.DepthOfField.BlurSampleCount> WeaponDOFBlurSampleCount { get; set; }
+    public static ConfigEntry<EBlurSampleCount> WeaponDOFBlurSampleCount { get; set; }
 
     public static ConfigEntry<EDepthOfField> OpticDepthOfField { get; set; }
     public static ConfigEntry<float> OpticDOFOpticZoom { get; set; }
@@ -106,14 +120,12 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
 
     public static ConfigEntry<EEnabledFeature> HealthEffectPainkiller { get; set; }
     public static ConfigEntry<float> PainkillerSaturation { get; set; }
-    //public static ConfigEntry<float> PainkillerCAIntensity { get; set; }
     public static ConfigEntry<EEnabledFeature> HealthEffectPain { get; set; }
     public static ConfigEntry<float> SunMeshBrightness { get; set; }
     public static ConfigEntry<float> SkyBrightness { get; set; }
 
     public static ConfigEntry<float> Brightness { get; set; }
     public static ConfigEntry<EGlobalTonemap> Tonemap { get; set; }
-    public static ConfigEntry<bool> UseBSGLUT { get; set; }
     public static ConfigEntry<float> BloomIntensity { get; set; }
     public static ConfigEntry<bool> UseBSGCC_Vintage { get; set; }
     public static ConfigEntry<bool> UseBSGCC_Sharpen { get; set; }
@@ -122,9 +134,6 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
     public static ConfigEntry<bool> LightsUseLinearIntensity { get; set; }
     public static ConfigEntry<bool> SunColor { get; set; }
     public static ConfigEntry<bool> SkyColor { get; set; }
-    public static ConfigEntry<string> PresetName { get; set; }
-    public static ConfigEntry<string> SavePreset { get; set; }
-    public static ConfigEntry<string> LoadPreset { get; set; }
 
     public static ConfigEntry<float> GroundZeroFogLevel { get; set; }
     public static ConfigEntry<float> StreetsFogLevel { get; set; }
@@ -216,6 +225,12 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
     public static ConfigEntry<Vector4> LightColorIndex4 { get; set; }
     public static ConfigEntry<Vector4> LightColorIndex5 { get; set; }
 
+#if SPT_4_1
+    public static ConfigEntry<int> MotionBlurSampleCount { get; set; }
+    public static ConfigEntry<bool> UseBSGLUT { get; set; }
+
+    private const string DepthOfFieldDescription = "High-Quality Color needs to be Enabled on Graphics Settings";
+
     private PatchManager _patchManager;
 
     public void Awake()
@@ -243,6 +258,53 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
 
     public void Start()
     {
+        BindSettings();
+    }
+#else
+    public static ConfigEntry<float> LabsDarkHBAOIntensity { get; set; }
+    public static ConfigEntry<float> LabsDarkHBAOSaturation { get; set; }
+    public static ConfigEntry<float> LabsDarkHBAOAlbedoMultiplier { get; set; }
+    public static ConfigEntry<float> TerminalMysticalGlowIntensity { get; set; }
+    public static ConfigEntry<float> IcebreakerMysticalGlowIntensity { get; set; }
+    public static ConfigEntry<float> TerminalFogLevel { get; set; }
+    public static ConfigEntry<float> IcebreakerFogLevel { get; set; }
+    public static ConfigEntry<float> IcebreakerNightLight { get; set; }
+    public static ConfigEntry<ETonemap> LabsDarkTonemap { get; set; }
+    public static ConfigEntry<ETonemap> TerminalTonemap { get; set; }
+    public static ConfigEntry<ETonemap> IcebreakerTonemap { get; set; }
+    public static ConfigEntry<Vector3> LabsDarkACES { get; set; }
+    public static ConfigEntry<Vector3> LabsDarkACESS { get; set; }
+    public static ConfigEntry<Vector3> TerminalACES { get; set; }
+    public static ConfigEntry<Vector3> TerminalACESS { get; set; }
+    public static ConfigEntry<Vector3> IcebreakerACES { get; set; }
+    public static ConfigEntry<Vector3> IcebreakerACESS { get; set; }
+    public static ConfigEntry<Vector3> LabsDarkFilmic { get; set; }
+    public static ConfigEntry<Vector3> LabsDarkFilmicS { get; set; }
+    public static ConfigEntry<Vector3> TerminalFilmic { get; set; }
+    public static ConfigEntry<Vector3> TerminalFilmicS { get; set; }
+    public static ConfigEntry<Vector3> IcebreakerFilmic { get; set; }
+    public static ConfigEntry<Vector3> IcebreakerFilmicS { get; set; }
+
+    private const string DepthOfFieldDescription = "";
+
+    internal static ManualLogSource Logger { get; private set; }
+
+    public override void Load()
+    {
+        Logger = Log;
+        BindSettings();
+        MapSettings.Load();
+
+        ClassInjector.RegisterTypeInIl2Cpp<AmandsToggleText>();
+        AmandsGraphicsClass = AddComponent<AmandsGraphicsClass>();
+        Config.SettingChanged += (_, _) => AmandsGraphicsClass.SettingsUpdated();
+
+        new PatchManager(this, true).EnablePatches();
+    }
+#endif
+
+    private void BindSettings()
+    {
         string AmandsCinematic = "AmandsGraphics Cinematic";
         string AmandsExperimental = "AmandsGraphics Experimental";
         string AmandsFeatures = "AmandsGraphics Features";
@@ -251,7 +313,9 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         DebugMode = Config.Bind(AmandsFeatures, "DebugMode", EDebugMode.HBAO, new ConfigDescription("Shift + Insert will toggle only the selected DebugMode feature", null, new ConfigurationManagerAttributes { Order = 600 }));
 
         MotionBlur = Config.Bind(AmandsCinematic, "MotionBlur", EEnabledFeature.Off, new ConfigDescription("Motion Blur needs anti-aliasing set to TAA to work as intended", null, new ConfigurationManagerAttributes { Order = 670 }));
+#if SPT_4_1
         MotionBlurSampleCount = Config.Bind(AmandsCinematic, "MotionBlur SampleCount", 10, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 660, IsAdvanced = true }));
+#endif
         MotionBlurShutterAngle = Config.Bind(AmandsCinematic, "MotionBlur ShutterAngle", 270f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 650, IsAdvanced = true }));
 
         HBAO = Config.Bind(AmandsCinematic, "HBAO", EEnabledFeature.Off, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 640 }));
@@ -259,7 +323,7 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         HBAOSaturation = Config.Bind(AmandsCinematic, "HBAO Saturation", 1.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 620, IsAdvanced = true }));
         HBAOAlbedoMultiplier = Config.Bind(AmandsCinematic, "HBAO Albedo Multiplier", 2f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 610, IsAdvanced = true }));
 
-        SurroundDepthOfField = Config.Bind(AmandsCinematic, "SurroundDepthOfField", EDepthOfField.Off, new ConfigDescription("High-Quality Color needs to be Enabled on Graphics Settings", null, new ConfigurationManagerAttributes { Order = 600 }));
+        SurroundDepthOfField = Config.Bind(AmandsCinematic, "SurroundDepthOfField", EDepthOfField.Off, new ConfigDescription(DepthOfFieldDescription, null, new ConfigurationManagerAttributes { Order = 600 }));
         SurroundDOFOpticZoom = Config.Bind(AmandsCinematic, "SurroundDOF OpticZoom", 2f, new ConfigDescription("DepthOfField will be enabled if the zoom is greater than or equal to this value", new AcceptableValueRange<float>(1f, 25f), new ConfigurationManagerAttributes { Order = 590, IsAdvanced = true }));
         SurroundDOFAperture = Config.Bind(AmandsCinematic, "SurroundDOF Aperture", 5.6f, new ConfigDescription("The smaller the value is, the shallower the depth of field is", new AcceptableValueRange<float>(0.01f, 128f), new ConfigurationManagerAttributes { Order = 580, IsAdvanced = true }));
         SurroundDOFSpeed = Config.Bind(AmandsCinematic, "SurroundDOF Speed", 16f, new ConfigDescription("Animation speed", new AcceptableValueRange<float>(0.1f, 32f), new ConfigurationManagerAttributes { Order = 570, IsAdvanced = true }));
@@ -267,7 +331,7 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         SurroundDOFFocalLengthOff = Config.Bind(AmandsCinematic, "SurroundDOF FocalLength Off", 4f, new ConfigDescription("The larger the value is, the shallower the depth of field is. Used by animation to determinate what's considered off", new AcceptableValueRange<float>(0f, 100f), new ConfigurationManagerAttributes { Order = 550, IsAdvanced = true }));
         DOFKernelSize = Config.Bind(AmandsCinematic, "DOF KernelSize", KernelSize.Medium, new ConfigDescription("This setting determines the maximum radius of bokeh", null, new ConfigurationManagerAttributes { Order = 540, IsAdvanced = true }));
 
-        UIDepthOfField = Config.Bind(AmandsCinematic, "UIDepthOfField", EUIDepthOfField.Off, new ConfigDescription("High-Quality Color needs to be Enabled on Graphics Settings\"", null, new ConfigurationManagerAttributes { Order = 390 }));
+        UIDepthOfField = Config.Bind(AmandsCinematic, "UIDepthOfField", EUIDepthOfField.Off, new ConfigDescription(DepthOfFieldDescription, null, new ConfigurationManagerAttributes { Order = 390 }));
         UIDOFDistance = Config.Bind(AmandsCinematic, "UIDOF Distance", 0.2f, new ConfigDescription("Focus point distance", new AcceptableValueRange<float>(0.01f, 1f), new ConfigurationManagerAttributes { Order = 380, IsAdvanced = true }));
         UIDOFAperture = Config.Bind(AmandsCinematic, "UIDOF Aperture", 5.6f, new ConfigDescription("The smaller the value is, the shallower the depth of field is", new AcceptableValueRange<float>(0.01f, 128f), new ConfigurationManagerAttributes { Order = 370, IsAdvanced = true }));
         UIDOFSpeed = Config.Bind(AmandsCinematic, "UIDOF Speed", 4f, new ConfigDescription("Animation speed", new AcceptableValueRange<float>(0.1f, 32f), new ConfigurationManagerAttributes { Order = 360, IsAdvanced = true }));
@@ -284,9 +348,9 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         WeaponDOFSightFocalLength = Config.Bind(AmandsCinematic, "WeaponDOF Sight FocalLength", 90f, new ConfigDescription("", new AcceptableValueRange<float>(0.01f, 100f), new ConfigurationManagerAttributes { Order = 270, IsAdvanced = true }));
         WeaponDOFNVGFocalLength = Config.Bind(AmandsCinematic, "WeaponDOF NVG FocalLength", 100f, new ConfigDescription("", new AcceptableValueRange<float>(0.01f, 100f), new ConfigurationManagerAttributes { Order = 268, IsAdvanced = true }));
         WeaponDOFAperture = Config.Bind(AmandsCinematic, "WeaponDOF Aperture", 0.25f, new ConfigDescription("", new AcceptableValueRange<float>(0.01f, 2f), new ConfigurationManagerAttributes { Order = 260, IsAdvanced = true }));
-        WeaponDOFBlurSampleCount = Config.Bind(AmandsCinematic, "WeaponDOF BlurSampleCount", UnityStandardAssets.ImageEffects.DepthOfField.BlurSampleCount.High, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 250, IsAdvanced = true }));
+        WeaponDOFBlurSampleCount = Config.Bind(AmandsCinematic, "WeaponDOF BlurSampleCount", EBlurSampleCount.High, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 250, IsAdvanced = true }));
 
-        OpticDepthOfField = Config.Bind(AmandsCinematic, "OpticDepthOfField", EDepthOfField.Off, new ConfigDescription("High-Quality Color needs to be Enabled on Graphics Settings\"", null, new ConfigurationManagerAttributes { Order = 240 }));
+        OpticDepthOfField = Config.Bind(AmandsCinematic, "OpticDepthOfField", EDepthOfField.Off, new ConfigDescription(DepthOfFieldDescription, null, new ConfigurationManagerAttributes { Order = 240 }));
         OpticDOFOpticZoom = Config.Bind(AmandsCinematic, "OpticDOF OpticZoom", 2f, new ConfigDescription("OpticDepthOfField will be enabled if the zoom is greater than or equal to this value", new AcceptableValueRange<float>(1f, 25f), new ConfigurationManagerAttributes { Order = 230, IsAdvanced = true }));
         OpticDOFAperture1x = Config.Bind(AmandsCinematic, "OpticDOF Aperture 1x", 64f, new ConfigDescription("The smaller the value is, the shallower the depth of field is at 1x zoom", new AcceptableValueRange<float>(0.01f, 128f), new ConfigurationManagerAttributes { Order = 220, IsAdvanced = true }));
         OpticDOFAperture2x = Config.Bind(AmandsCinematic, "OpticDOF Aperture 2x", 32f, new ConfigDescription("The smaller the value is, the shallower the depth of field is at 2x zoom", new AcceptableValueRange<float>(0.01f, 128f), new ConfigurationManagerAttributes { Order = 210, IsAdvanced = true }));
@@ -325,14 +389,15 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
 
         HealthEffectPainkiller = Config.Bind(AmandsExperimental, "HealthEffect Painkiller", EEnabledFeature.Off, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 8 }));
         PainkillerSaturation = Config.Bind(AmandsExperimental, "Painkiller Saturation", 0.5f, new ConfigDescription("", new AcceptableValueRange<float>(0.0f, 2.0f), new ConfigurationManagerAttributes { Order = 6 }));
-        //PainkillerCAIntensity = Config.Bind(AmandsExperimental, "Painkiller ChromaticAberration", 0.5f, new ConfigDescription("", new AcceptableValueRange<float>(0.0f, 2.0f), new ConfigurationManagerAttributes { Order = 4 }));
         HealthEffectPain = Config.Bind(AmandsExperimental, "HealthEffect Pain", EEnabledFeature.Off, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 4 }));
         SunMeshBrightness = Config.Bind(AmandsExperimental, "SunMeshBrightness", 2.0f, new ConfigDescription("", new AcceptableValueRange<float>(0.25f, 3.0f), new ConfigurationManagerAttributes { Order = 2 }));
         SkyBrightness = Config.Bind(AmandsExperimental, "SkyBrightness", 1.0f, new ConfigDescription("", new AcceptableValueRange<float>(0.1f, 2.0f), new ConfigurationManagerAttributes { Order = 1 }));
 
         Brightness = Config.Bind(AmandsFeatures, "Brightness", 0.5f, new ConfigDescription("EXPERIMENTAL", new AcceptableValueRange<float>(0f, 1f), new ConfigurationManagerAttributes { Order = 340 }));
         Tonemap = Config.Bind(AmandsFeatures, "Tonemap", EGlobalTonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 330 }));
+#if SPT_4_1
         UseBSGLUT = Config.Bind(AmandsFeatures, "Use BSG LUT", false, new ConfigDescription("Enabling this will revert the mod changes", null, new ConfigurationManagerAttributes { Order = 320, IsAdvanced = true }));
+#endif
         BloomIntensity = Config.Bind(AmandsFeatures, "Bloom Intensity", 0.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 310 }));
         UseBSGCC_Vintage = Config.Bind(AmandsFeatures, "Use BSG CC_Vintage", false, new ConfigDescription("Enabling this will revert the mod changes", null, new ConfigurationManagerAttributes { Order = 300, IsAdvanced = true }));
         UseBSGCC_Sharpen = Config.Bind(AmandsFeatures, "Use BSG CC_Sharpen", false, new ConfigDescription("Enabling this will revert the mod changes", null, new ConfigurationManagerAttributes { Order = 290, IsAdvanced = true }));
@@ -366,6 +431,17 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         LabsHBAOIntensity = Config.Bind("Labs", "HBAO Intensity", 0.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 100, IsAdvanced = true }));
         LabsHBAOSaturation = Config.Bind("Labs", "HBAO Saturation", 1.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 90, IsAdvanced = true }));
         LabsHBAOAlbedoMultiplier = Config.Bind("Labs", "HBAO Albedo Multiplier", 2f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 80, IsAdvanced = true }));
+
+#if SPT_5_0
+        LabsDarkTonemap = Config.Bind("LabsDark", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150 }));
+        LabsDarkACES = Config.Bind("LabsDark", "ACES", new Vector3(60, 6f, 60), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
+        LabsDarkACESS = Config.Bind("LabsDark", "ACESS", new Vector3(0, 1f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 130, IsAdvanced = true }));
+        LabsDarkFilmic = Config.Bind("LabsDark", "Filmic", new Vector3(8f, 2f, 1.75f), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 120, IsAdvanced = true }));
+        LabsDarkFilmicS = Config.Bind("LabsDark", "FilmicS", new Vector3(0, 0.4f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 110, IsAdvanced = true }));
+        LabsDarkHBAOIntensity = Config.Bind("LabsDark", "HBAO Intensity", 0.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 100, IsAdvanced = true }));
+        LabsDarkHBAOSaturation = Config.Bind("LabsDark", "HBAO Saturation", 1.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 90, IsAdvanced = true }));
+        LabsDarkHBAOAlbedoMultiplier = Config.Bind("LabsDark", "HBAO Albedo Multiplier", 2f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 80, IsAdvanced = true }));
+#endif
 
         CustomsFogLevel = Config.Bind("Customs", "Fog Level", -100.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160 }));
         CustomsTonemap = Config.Bind("Customs", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150 }));
@@ -441,6 +517,25 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         LabyrinthHBAOSaturation = Config.Bind("Labyrinth", "HBAO Saturation", 1.5f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 90, IsAdvanced = true }));
         LabyrinthHBAOAlbedoMultiplier = Config.Bind("Labyrinth", "HBAO Albedo Multiplier", 2f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 80, IsAdvanced = true }));
 
+#if SPT_5_0
+        TerminalFogLevel = Config.Bind("Terminal", "Fog Level", -100.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160 }));
+        TerminalTonemap = Config.Bind("Terminal", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150 }));
+        TerminalACES = Config.Bind("Terminal", "ACES", new Vector3(25, 1f, 25), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
+        TerminalACESS = Config.Bind("Terminal", "ACESS", new Vector3(0, 1f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 130, IsAdvanced = true }));
+        TerminalFilmic = Config.Bind("Terminal", "Filmic", new Vector3(10f, 2f, 1.75f), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 120, IsAdvanced = true }));
+        TerminalFilmicS = Config.Bind("Terminal", "FilmicS", new Vector3(0, 0.4f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 110, IsAdvanced = true }));
+        TerminalMysticalGlowIntensity = Config.Bind("Terminal", "MysticalGlow Intensity", 0.5f, new ConfigDescription("", new AcceptableValueRange<float>(0.0f, 2.0f), new ConfigurationManagerAttributes { Order = 100, IsAdvanced = true }));
+
+        IcebreakerFogLevel = Config.Bind("Icebreaker", "Fog Level", -100.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160 }));
+        IcebreakerNightLight = Config.Bind("Icebreaker", "Night Light", 0.3f, new ConfigDescription("Strength of the light from the night sky, which also lights the fog", new AcceptableValueRange<float>(0f, 2f), new ConfigurationManagerAttributes { Order = 155 }));
+        IcebreakerTonemap = Config.Bind("Icebreaker", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150 }));
+        IcebreakerACES = Config.Bind("Icebreaker", "ACES", new Vector3(35, 2f, 35), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
+        IcebreakerACESS = Config.Bind("Icebreaker", "ACESS", new Vector3(0, 1f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 130, IsAdvanced = true }));
+        IcebreakerFilmic = Config.Bind("Icebreaker", "Filmic", new Vector3(10f, 2f, 1.75f), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 120, IsAdvanced = true }));
+        IcebreakerFilmicS = Config.Bind("Icebreaker", "FilmicS", new Vector3(0, 0.4f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 110, IsAdvanced = true }));
+        IcebreakerMysticalGlowIntensity = Config.Bind("Icebreaker", "MysticalGlow Intensity", 0.5f, new ConfigDescription("", new AcceptableValueRange<float>(0.0f, 2.0f), new ConfigurationManagerAttributes { Order = 100, IsAdvanced = true }));
+#endif
+
         HideoutTonemap = Config.Bind("Hideout", "Tonemap", ETonemap.ACES, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160 }));
         HideoutACES = Config.Bind("Hideout", "ACES", new Vector3(8, -0.1f, 8), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150, IsAdvanced = true }));
         HideoutACESS = Config.Bind("Hideout", "ACESS", new Vector3(0, 0.85f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
@@ -448,10 +543,15 @@ public class AmandsGraphicsPlugin : BaseUnityPlugin
         HideoutFilmicS = Config.Bind("Hideout", "FilmicS", new Vector3(0, 0.65f, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 120, IsAdvanced = true }));
         HideoutSkyColor = Config.Bind("Hideout", "SkyColor", new Vector4(0.6f, 0.6f, 0.6f), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 110, IsAdvanced = true }));
 
+#if SPT_4_1
         LightColorIndex0 = Config.Bind("AmandsGraphics LightColor", "Index0", new Vector4(232.0f, 240.0f, 255.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160, IsAdvanced = true }));
         LightColorIndex1 = Config.Bind("AmandsGraphics LightColor", "Index1", new Vector4(0, 0, 0), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150, IsAdvanced = true }));
-        //LightColorIndex2 = Config.Bind("AmandsGraphics LightColor", "Index2", new Vector4(255.0f, 186.0f, 168.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
         LightColorIndex2 = Config.Bind("AmandsGraphics LightColor", "Index2", new Vector4(1.0f, 0.457f, 0.322f, 1.0f), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
+#else
+        LightColorIndex0 = Config.Bind("AmandsGraphics LightColor", "Index0", new Vector4(55.0f, 57.0f, 64.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 160, IsAdvanced = true }));
+        LightColorIndex1 = Config.Bind("AmandsGraphics LightColor", "Index1", new Vector4(13.0f, 13.0f, 13.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 150, IsAdvanced = true }));
+        LightColorIndex2 = Config.Bind("AmandsGraphics LightColor", "Index2", new Vector4(70.0f, 33.0f, 21.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 140, IsAdvanced = true }));
+#endif
         LightColorIndex3 = Config.Bind("AmandsGraphics LightColor", "Index3", new Vector4(219.0f, 191.0f, 160.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 130, IsAdvanced = true }));
         LightColorIndex4 = Config.Bind("AmandsGraphics LightColor", "Index4", new Vector4(255.0f, 238.0f, 196.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 120, IsAdvanced = true }));
         LightColorIndex5 = Config.Bind("AmandsGraphics LightColor", "Index5", new Vector4(150.0f, 143.0f, 122.0f) / 255.0f, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 110, IsAdvanced = true }));

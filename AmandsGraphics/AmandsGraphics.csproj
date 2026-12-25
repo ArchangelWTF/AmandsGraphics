@@ -1,80 +1,41 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFramework Condition="'$(SptVersion)' == '4.1'">netstandard2.1</TargetFramework>
+    <TargetFramework Condition="'$(SptVersion)' == '5.0'">net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
-    <ReleaseOutputDir>../Build/BepInEx/plugins/AmandsGraphics/</ReleaseOutputDir>
-    <Version>1.7.0</Version>  
+    <!-- The 4.1 package makes private game members public. Using one without this throws in the game -->
+    <AllowUnsafeBlocks Condition="'$(SptVersion)' == '4.1'">true</AllowUnsafeBlocks>
+    <ReleaseOutputDir>../Build/$(SptVersion)/BepInEx/plugins/AmandsGraphics/</ReleaseOutputDir>
+    <!-- Local default, CI overrides it from the release tag with -p:Version= -->
+    <Version>2.0.0</Version>
     <PluginGuid>com.Amanda.Graphics</PluginGuid>
     <PluginName>Amands's Graphics</PluginName>
-    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == '' and '$(GameManagedDirectory)' != ''">$(GameManagedDirectory)/Assembly-CSharp.dll</GameAssemblyPath>
-    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == ''">../References/hollowed.dll</GameAssemblyPath>
   </PropertyGroup>
+  <!-- The folders 4.1 and 5.0 hold the code for that SPT version -->
   <ItemGroup>
-    <PackageReference Include="BepInEx.Core" Version="5.*" />
-    <PackageReference Include="UnityEngine.Modules" Version="2022.3.43" IncludeAssets="compile" />
+    <Compile Remove="4.1/**;5.0/**" />
+    <Compile Include="$(SptVersion)/**/*.cs" />
   </ItemGroup>
-  <ItemGroup>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(GameAssemblyPath)</HintPath>
-    </Reference>
-    <Reference Include="Assembly-CSharp-firstpass">
-      <HintPath>..\References\Assembly-CSharp-firstpass.dll</HintPath>
-    </Reference>
-    <Reference Include="bsg.console.core">
-      <HintPath>..\References\bsg.console.core.dll</HintPath>
-    </Reference>
-    <Reference Include="Comfort">
-      <HintPath>..\References\Comfort.dll</HintPath>
-    </Reference>
-    <Reference Include="Comfort.Unity">
-      <HintPath>..\References\Comfort.Unity.dll</HintPath>
-    </Reference>
-    <Reference Include="CommonExtensions" HintPath="..\References\CommonExtensions.dll" Private="false" />
-    <Reference Include="DissonanceVoip" HintPath="..\References\DissonanceVoip.dll" Private="false" />
-    <Reference Include="ItemComponent.Types" HintPath="..\References\ItemComponent.Types.dll" Private="false" />
-    <Reference Include="Newtonsoft.Json" HintPath="..\References\Newtonsoft.Json.dll" Private="false" />
-    <Reference Include="Sirenix.Serialization">
-      <HintPath>..\References\Sirenix.Serialization.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-common">
-      <HintPath>..\References\spt-common.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-core">
-      <HintPath>..\References\spt-core.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-custom">
-      <HintPath>..\References\spt-custom.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-debugging">
-      <HintPath>..\References\spt-debugging.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-reflection">
-      <HintPath>..\References\spt-reflection.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-singleplayer">
-      <HintPath>..\References\spt-singleplayer.dll</HintPath>
-    </Reference>
-    <Reference Include="Unity.Postprocessing.Runtime">
-      <HintPath>..\References\Unity.Postprocessing.Runtime.dll</HintPath>
-    </Reference>
-    <Reference Include="Unity.TextMeshPro">
-      <HintPath>..\References\Unity.TextMeshPro.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine">
-      <HintPath>..\References\UnityEngine.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>..\References\UnityEngine.UI.dll</HintPath>
-    </Reference>
+  <ItemGroup Condition="'$(SptVersion)' == '5.0'">
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="EscapeFromTushonka.GameLibs" Version="1.3.5.1-*" PrivateAssets="all" />
+    <PackageReference Include="SPTushonka.Modules" Version="5.0.*" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SptVersion)' == '4.1'">
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="EscapeFromTushonka.GameLibs" Version="0.16.9.5-40743.*" PrivateAssets="all" Condition="'$(GameManagedDirectory)' == ''" />
+    <PackageReference Include="SPTushonka.Modules" Version="4.1.*" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- Optional read-only compatibility build against an installed game's managed assemblies. -->
   <ItemGroup Condition="'$(GameManagedDirectory)' != ''">
-    <Reference Update="@(Reference)">
-      <HintPath Condition="Exists('$(GameManagedDirectory)/%(Reference.Identity).dll')">$(GameManagedDirectory)/%(Reference.Identity).dll</HintPath>
-    </Reference>
+    <Reference
+      Include="$(GameManagedDirectory)/*.dll"
+      Exclude="$(GameManagedDirectory)/mscorlib.dll;$(GameManagedDirectory)/netstandard.dll;$(GameManagedDirectory)/System*.dll;$(GameManagedDirectory)/Mono*.dll"
+      Private="false"
+    />
   </ItemGroup>
 
   <!-- Generate constants from the MSBuild Version so [BepInPlugin] stays in sync -->
@@ -111,5 +72,17 @@
   <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles">
     <MakeDir Directories="$(ReleaseOutputDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ReleaseOutputDir)" />
+  </Target>
+  <Target Name="BuildOtherSptVersions" AfterTargets="CopyBuildOutput" Condition="'$(BuildEverySptVersion)' == 'true'">
+    <ItemGroup>
+      <OtherSptVersion Include="$(SptVersions)" Exclude="$(SptVersion)" />
+    </ItemGroup>
+    <!-- The session id makes MSBuild read the project again for the build, with the packages this restores -->
+    <MSBuild
+      Projects="$(MSBuildProjectFullPath)"
+      Targets="Restore"
+      Properties="SptVersion=%(OtherSptVersion.Identity);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+    />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="SptVersion=%(OtherSptVersion.Identity)" />
   </Target>
 </Project>

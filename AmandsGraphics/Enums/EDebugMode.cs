@@ -11,7 +11,9 @@ public enum EDebugMode
     DefaultToACES,
     DefaultToFilmic,
     ACESToFilmic,
+#if SPT_4_1
     useLut,
+#endif
     CC_Vintage,
     CC_Sharpen,
     GlobalFog,
