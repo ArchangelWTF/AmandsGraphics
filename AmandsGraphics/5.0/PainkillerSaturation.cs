@@ -1,6 +1,5 @@
 using AmandsGraphics.Enums;
 using EFT.CameraControl;
-using UnityEngine;
 
 namespace AmandsGraphics;
 
@@ -10,7 +9,7 @@ internal static class PainkillerSaturation
     {
         if (AmandsGraphicsPlugin.HealthEffectPainkiller.Value == EEnabledFeature.On)
         {
-            accumulator.MaxEffectValue = accumulator.ActiveEffects.Count == 0 ? 0f : Mathf.Min(AmandsGraphicsPlugin.PainkillerSaturation.Value, 1f);
+            accumulator.MaxEffectValue = accumulator.ActiveEffects.Count == 0 ? 0f : MathF.Min(AmandsGraphicsPlugin.PainkillerSaturation.Value, 1f);
         }
     }
 }

@@ -70,10 +70,19 @@ public partial class AmandsGraphicsClass(IntPtr pointer) : MonoBehaviour(pointer
     private static GameObject _toggleTextParent;
     private static AmandsToggleText _toggleText;
 
+    private static float? _frameDeltaTime;
+
     public bool GraphicsMode { get; private set; } = true;
+
+    // Share one Unity time read across Update and LateUpdate, skipping idle frames.
+    private static float FrameDeltaTime
+    {
+        get { return _frameDeltaTime ??= Time.deltaTime; }
+    }
 
     public void Update()
     {
+        _frameDeltaTime = null;
         RefreshCamera();
         if (!IsCameraReady)
         {

@@ -1,5 +1,4 @@
 using AmandsGraphics.Enums;
-using UnityEngine;
 
 namespace AmandsGraphics;
 
@@ -35,8 +34,8 @@ public partial class AmandsGraphicsClass
             return;
         }
 
-        _aberrationAnimation -= Time.deltaTime / AmandsGraphicsPlugin.HitCASpeed.Value;
-        SetAberration(Mathf.Lerp(0f, _aberrationIntensity, _aberrationAnimation));
+        _aberrationAnimation -= FrameDeltaTime / AmandsGraphicsPlugin.HitCASpeed.Value;
+        SetAberration(_aberrationIntensity * Math.Clamp(_aberrationAnimation, 0f, 1f));
     }
 
     private static void StopHitEffect()
@@ -52,9 +51,10 @@ public partial class AmandsGraphicsClass
             return;
         }
 
-        var settings = _chromaticAberration.VolumeValue.Baseline;
+        var volume = _chromaticAberration.VolumeValue;
+        var settings = volume.Baseline;
         settings.Enabled = intensity > 0f;
         settings.Shift = intensity * ShiftPerIntensity;
-        _chromaticAberration.VolumeValue.Baseline = settings;
+        volume.Baseline = settings;
     }
 }

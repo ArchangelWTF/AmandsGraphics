@@ -91,7 +91,7 @@ public partial class AmandsGraphicsClass
             lens = sight.LensRenderer != null ? sight.LensRenderer.transform : sight.ScopeTransform;
         }
 
-        _surroundFocusDistance = lens == null ? 0.1f : Mathf.Clamp(Vector3.Distance(_mainCamera.transform.position, lens.position), 0.001f, 1f);
+        _surroundFocusDistance = lens == null ? 0.1f : Math.Clamp(Vector3.Distance(_mainCamera.transform.position, lens.position), 0.001f, 1f);
     }
 
     private static void RefreshOpticRenderer()
@@ -174,15 +174,27 @@ public partial class AmandsGraphicsClass
     {
         _surroundEnabled = SceneBlurAllowed && IsOpticAiming(AmandsGraphicsPlugin.SurroundDOFOpticZoom.Value, AmandsGraphicsPlugin.SurroundDepthOfField.Value);
         var uiEnabled = SceneBlurAllowed && UIBlurEnabled && CameraClassBlur;
-        _uiAnimation = PhysicalDepthOfField.Smooth(_uiAnimation, uiEnabled ? 1f : 0f, AmandsGraphicsPlugin.UIDOFSpeed.Value, Time.deltaTime);
-        _surroundAnimation = PhysicalDepthOfField.Smooth(_surroundAnimation, _surroundEnabled ? 1f : 0f, AmandsGraphicsPlugin.SurroundDOFSpeed.Value, Time.deltaTime);
+        _uiAnimation = PhysicalDepthOfField.Smooth(
+            _uiAnimation, uiEnabled ? 1f : 0f, AmandsGraphicsPlugin.UIDOFSpeed.Value, FrameDeltaTime);
+        _surroundAnimation = PhysicalDepthOfField.Smooth(
+            _surroundAnimation, _surroundEnabled ? 1f : 0f, AmandsGraphicsPlugin.SurroundDOFSpeed.Value, FrameDeltaTime);
 
         var surroundAperture = AmandsGraphicsPlugin.SurroundDOFAperture.Value;
-        _surroundDepthOfField.Aperture = Mathf.Lerp(Mathf.Lerp(surroundAperture, AmandsGraphicsPlugin.UIDOFAperture.Value, _uiAnimation), surroundAperture, _surroundAnimation);
-        _surroundDepthOfField.FocusDistance = Mathf.Lerp(Mathf.Lerp(_surroundFocusDistance, AmandsGraphicsPlugin.UIDOFDistance.Value, _uiAnimation), _surroundFocusDistance, _surroundAnimation);
-        _surroundDepthOfField.FocalLength = Mathf.Lerp(Mathf.Lerp(AmandsGraphicsPlugin.SurroundDOFFocalLengthOff.Value, AmandsGraphicsPlugin.UIDOFFocalLength.Value, _uiAnimation), AmandsGraphicsPlugin.SurroundDOFFocalLength.Value, _surroundAnimation);
+        _surroundDepthOfField.Aperture = BlendBlur(surroundAperture, AmandsGraphicsPlugin.UIDOFAperture.Value, surroundAperture);
+        _surroundDepthOfField.FocusDistance = BlendBlur(
+            _surroundFocusDistance, AmandsGraphicsPlugin.UIDOFDistance.Value, _surroundFocusDistance);
+        _surroundDepthOfField.FocalLength = BlendBlur(
+            AmandsGraphicsPlugin.SurroundDOFFocalLengthOff.Value,
+            AmandsGraphicsPlugin.UIDOFFocalLength.Value,
+            AmandsGraphicsPlugin.SurroundDOFFocalLength.Value);
         _surroundDepthOfField.Enabled = _surroundAnimation > 0.01f || _uiAnimation > 0.01f;
         _surroundDepthOfField.Apply();
+    }
+
+    private static float BlendBlur(float initial, float ui, float surround)
+    {
+        var uiBlend = float.Lerp(initial, ui, _uiAnimation);
+        return float.Lerp(uiBlend, surround, _surroundAnimation);
     }
 
     private void UpdateOpticDepthOfField()
@@ -195,13 +207,16 @@ public partial class AmandsGraphicsClass
             _opticDepthOfField.Aperture = _opticApertures.Evaluate(Player.ProceduralWeaponAnimation.CurrentAimingMod.GetRealOpticZoom());
         }
 
-        _opticAnimation = PhysicalDepthOfField.Smooth(_opticAnimation, enabled ? 1f : 0f, AmandsGraphicsPlugin.OpticDOFSpeed.Value, Time.deltaTime);
-        _opticFocusDistanceAnimation = PhysicalDepthOfField.Smooth(_opticFocusDistanceAnimation, _opticFocusDistance, AmandsGraphicsPlugin.OpticDOFDistanceSpeed.Value, Time.deltaTime);
+        _opticAnimation = PhysicalDepthOfField.Smooth(
+            _opticAnimation, enabled ? 1f : 0f, AmandsGraphicsPlugin.OpticDOFSpeed.Value, FrameDeltaTime);
+        _opticFocusDistanceAnimation = PhysicalDepthOfField.Smooth(
+            _opticFocusDistanceAnimation, _opticFocusDistance, AmandsGraphicsPlugin.OpticDOFDistanceSpeed.Value, FrameDeltaTime);
 
         _opticDepthOfField.FocusDistance = _opticFocusDistanceAnimation;
+        var focalLength = AmandsGraphicsPlugin.OpticDOFFocalLength.Value;
         _opticDepthOfField.FocalLength = AmandsGraphicsPlugin.OpticDOFFocalLengthMode.Value == EOpticDOFFocalLengthMode.Math
-            ? Mathf.Lerp(0f, Mathf.Sqrt(_opticFocusDistance + 10f) * AmandsGraphicsPlugin.OpticDOFFocalLength.Value, _opticAnimation)
-            : AmandsGraphicsPlugin.OpticDOFFocalLength.Value;
+            ? MathF.Sqrt(_opticFocusDistance + 10f) * focalLength * _opticAnimation
+            : focalLength;
         _opticDepthOfField.Enabled = _opticAnimation > 0.01f;
         _opticDepthOfField.Apply();
     }
@@ -332,20 +347,21 @@ public partial class AmandsGraphicsClass
         }
 
         // The game writes its own values when the player aims, so these are applied every frame
-        var settings = _weaponDepthOfField.VolumeValue.Baseline;
+        var volume = _weaponDepthOfField.VolumeValue;
+        var settings = volume.Baseline;
         settings.Enabled = _weaponState != EWeaponDepthOfFieldState.Off;
         settings.FocusDistance = _weaponFocalLength;
-        settings.FocusRange = Mathf.Clamp(_defaultWeaponDepthOfField.FocusRange, 0f, 2f);
+        settings.FocusRange = Math.Clamp(_defaultWeaponDepthOfField.FocusRange, 0f, 2f);
         settings.Aperture = AmandsGraphicsPlugin.WeaponDOFAperture.Value;
         settings.MaxBlur = _weaponMaxBlurSize;
-        _weaponDepthOfField.VolumeValue.Baseline = settings;
+        volume.Baseline = settings;
         _weaponDepthOfField.BlurSampleCount = AmandsGraphicsPlugin.WeaponDOFBlurSampleCount.Value;
     }
 
     private static void SmoothWeaponBlur(float focalLength, float maxBlurSize, float speed)
     {
-        _weaponFocalLength = PhysicalDepthOfField.Smooth(_weaponFocalLength, focalLength, speed, Time.deltaTime);
-        _weaponMaxBlurSize = PhysicalDepthOfField.Smooth(_weaponMaxBlurSize, maxBlurSize, speed, Time.deltaTime);
+        _weaponFocalLength = PhysicalDepthOfField.Smooth(_weaponFocalLength, focalLength, speed, FrameDeltaTime);
+        _weaponMaxBlurSize = PhysicalDepthOfField.Smooth(_weaponMaxBlurSize, maxBlurSize, speed, FrameDeltaTime);
     }
 
     private static EWeaponDepthOfFieldState GetWeaponState()
