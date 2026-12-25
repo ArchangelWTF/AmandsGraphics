@@ -47,9 +47,8 @@ public partial class AmandsGraphicsClass
         }
 
         var noise = _defaultNightVisionNoise * _map.NVGNoiseIntensity.Value;
-        _nightVision.NoiseIntensity = noise;
+        SetNightVisionNoise(noise);
         _appliedNightVisionNoise = noise;
-        _nightVision.ApplySettings();
     }
 
     private static void RestoreNightVisionNoise()
@@ -59,8 +58,14 @@ public partial class AmandsGraphicsClass
             return;
         }
 
-        _nightVision.NoiseIntensity = _defaultNightVisionNoise;
+        SetNightVisionNoise(_defaultNightVisionNoise);
         _appliedNightVisionNoise = null;
-        _nightVision.ApplySettings();
+    }
+
+    private static void SetNightVisionNoise(float noise)
+    {
+        _nightVision.NoiseIntensity = noise;
+        // ApplySettings also stores the current color, which is black while the device switches on or off
+        _nightVision._material.SetFloat(NightVision.NoiseIntensityId, noise);
     }
 }
