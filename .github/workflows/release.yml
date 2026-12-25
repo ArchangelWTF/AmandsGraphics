@@ -14,6 +14,8 @@ on:
 
 env:
   MOD_NAME: AmandsGraphics
+  PROJECT: AmandsGraphics/AmandsGraphics.csproj
+  MOD_DIR: BepInEx/plugins/AmandsGraphics
 
 jobs:
   release:
@@ -45,6 +47,18 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Determine SPT versions
+        id: spt
+        shell: bash
+        run: |
+          # Directory.Build.props lists every SPT version a Release build makes
+          VERSIONS=$(dotnet msbuild "$PROJECT" -getProperty:SptVersions | tr ';' ' ')
+          COMPAT=$(printf 'SPT %s, ' $VERSIONS)
+          COMPAT="${COMPAT%, }"
+          echo "Building for $COMPAT"
+          echo "versions=$VERSIONS" >> "$GITHUB_OUTPUT"
+          echo "compat=$COMPAT" >> "$GITHUB_OUTPUT"
+
       - name: Restore
         run: dotnet restore
 
@@ -55,19 +69,29 @@ jobs:
         id: package
         shell: bash
         run: |
-          ZIP_NAME="$MOD_NAME-${{ steps.version.outputs.version }}.zip"
-          # Zip the contents of Build/ so the archive root holds BepInEx/... (standard SPT layout)
-          ( cd Build && zip -r "../$ZIP_NAME" . )
-          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "zips<<EOF"
+            for SPT in ${{ steps.spt.outputs.versions }}; do
+              ZIP_NAME="$MOD_NAME-${{ steps.version.outputs.version }}-SPT$SPT.zip"
+              # Zip the contents of the version's folder so the archive root holds BepInEx/... (standard SPT layout)
+              ( cd "Build/$SPT" && zip -r "../../$ZIP_NAME" . ) >&2
+              echo "$ZIP_NAME"
+            done
+            echo "EOF"
+            echo "dlls<<EOF"
+            for SPT in ${{ steps.spt.outputs.versions }}; do
+              echo "Build/$SPT/$MOD_DIR/AmandsGraphics.dll"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: VirusTotal scan
         id: vt
         uses: crazy-max/ghaction-virustotal@v5
         with:
           vt_api_key: ${{ secrets.VIRUSTOTAL_API_KEY }}
-          # One path per line. Add more files here and each gets its own link below.
-          files: |
-            Build/BepInEx/plugins/AmandsGraphics/AmandsGraphics.dll
+          # One path per line, each gets its own link below
+          files: ${{ steps.package.outputs.dlls }}
 
       - name: Build release notes
         id: notes
@@ -77,6 +101,10 @@ jobs:
         run: |
           {
             echo "notes<<EOF"
+            echo "# This release is for ${{ steps.spt.outputs.compat }}"
+            echo ""
+            echo "Download the zip that matches your SPT version."
+            echo ""
             echo "## Amands's Graphics ${{ steps.version.outputs.version }}"
             echo ""
             echo "_Changelog goes here._"
@@ -88,7 +116,8 @@ jobs:
               [ -z "$entry" ] && continue
               name="${entry%%=*}"
               url="${entry#*=}"
-              echo "- [\`$(basename "$name")\`]($url)"
+              spt="${name#*Build/}"
+              echo "- [\`$(basename "$name")\` for SPT ${spt%%/*}]($url)"
             done
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
@@ -100,6 +129,6 @@ jobs:
           name: ${{ steps.version.outputs.tag }}
           tag_name: ${{ steps.version.outputs.tag }}
           body: ${{ steps.notes.outputs.notes }}
-          files: ${{ steps.package.outputs.zip_name }}
+          files: ${{ steps.package.outputs.zips }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
