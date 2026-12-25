@@ -174,6 +174,13 @@ public partial class AmandsGraphicsClass
     {
         _surroundEnabled = SceneBlurAllowed && IsOpticAiming(AmandsGraphicsPlugin.SurroundDOFOpticZoom.Value, AmandsGraphicsPlugin.SurroundDepthOfField.Value);
         var uiEnabled = SceneBlurAllowed && UIBlurEnabled && CameraClassBlur;
+        if (!_surroundEnabled && !uiEnabled && !_surroundDepthOfField.Enabled)
+        {
+            _uiAnimation = 0f;
+            _surroundAnimation = 0f;
+            return;
+        }
+
         _uiAnimation = PhysicalDepthOfField.Smooth(_uiAnimation, uiEnabled ? 1f : 0f, AmandsGraphicsPlugin.UIDOFSpeed.Value, Time.deltaTime);
         _surroundAnimation = PhysicalDepthOfField.Smooth(_surroundAnimation, _surroundEnabled ? 1f : 0f, AmandsGraphicsPlugin.SurroundDOFSpeed.Value, Time.deltaTime);
 
@@ -189,6 +196,13 @@ public partial class AmandsGraphicsClass
     {
         var enabled = SceneBlurAllowed && IsOpticAiming(AmandsGraphicsPlugin.OpticDOFOpticZoom.Value, AmandsGraphicsPlugin.OpticDepthOfField.Value)
             && !IsOpticThermal();
+        if (!enabled && !_opticDepthOfField.Enabled)
+        {
+            _opticAnimation = 0f;
+            _opticFocusDistanceAnimation = _opticFocusDistance;
+            return;
+        }
+
         if (enabled)
         {
             UpdateOpticFocusDistance();
